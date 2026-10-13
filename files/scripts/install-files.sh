@@ -5,10 +5,10 @@
 # alone, changed files are refreshed.
 #
 # Usage (install, from the repo clone):
-#   sh files/scripts/install-files.sh [--with-bridge] [--with-tailnet-outbound]
+#   sh files/scripts/install-files.sh [--with-bridge] [--with-tailnet-outbound] [--with-albyhub]
 # Usage (drift check, anywhere; the installed copy at
 # ~/scripts/install-files.sh works standalone):
-#   install-files.sh [--with-bridge] [--with-tailnet-outbound] --check
+#   install-files.sh [--with-bridge] [--with-tailnet-outbound] [--with-albyhub] --check
 #   --with-bridge  also handle the API Bridge module's scripts,
 #                  its ~/bridge/src tool copies and its autostart
 #                  flag (INSTALL.md 11).
@@ -17,6 +17,8 @@
 #                  module (SSH settings and its flag; INSTALL.md
 #                  12). Off by default: the standard install is
 #                  receive-only.
+#   --with-albyhub also handle the Alby Hub module's bootstrap
+#                  script and autostart flag (INSTALL.md 13).
 #   --check        write nothing; verify each installed file
 #                  against the manifest recorded at install
 #                  time and exit 1 on any drift.
@@ -38,11 +40,13 @@ MANIFEST=/home/hatch/.config/vm-setup/manifest
 CHECK=0
 BRIDGE=0
 OUTBOUND=0
+ALBYHUB=0
 for a in "$@"; do
   case "$a" in
     --check) CHECK=1 ;;
     --with-bridge) BRIDGE=1 ;;
     --with-tailnet-outbound) OUTBOUND=1 ;;
+    --with-albyhub) ALBYHUB=1 ;;
     *) echo "install-files.sh: unknown argument: $a" >&2; exit 2 ;;
   esac
 done
@@ -186,6 +190,12 @@ if [ "$BRIDGE" = 1 ]; then
   place "$FILES/api-bridge/bridge-key" /home/hatch/bridge/src/bridge-key 755
   place "$FILES/api-bridge/bridge-session" /home/hatch/bridge/src/bridge-session 755
   flag /home/hatch/.config/vm-api-bridge/autostart
+fi
+
+if [ "$ALBYHUB" = 1 ]; then
+  [ "$CHECK" = 0 ] && mkdir -p /home/hatch/.config/vm-albyhub
+  place "$FILES/scripts/bootstrap-albyhub.sh" /home/hatch/scripts/bootstrap-albyhub.sh 755
+  flag /home/hatch/.config/vm-albyhub/autostart
 fi
 
 if [ "$CHECK" = 0 ]; then

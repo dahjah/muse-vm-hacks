@@ -974,3 +974,57 @@ How it works:
   policy's `ssh` rules decide who may log in, and as which
   user. As with the proxies, the policy decides what the VM
   may reach.
+
+## 13. Optional module: Alby Hub (Lightning wallet hub)
+
+An optional add-on that runs Alby Hub, a self-custodial
+Lightning wallet hub with Nostr Wallet Connect (NWC), on this
+VM, so the user's other apps (podcast players, NWC clients)
+can hold a small balance here and spend it. Skip this section
+entirely if the user does not want it.
+
+Components (all in this repo):
+
+- `files/albyhub/albyhub.nix`: a Nix derivation for the hub.
+  There is no in-repo source: it fetches the official
+  getAlby/hub server release tarball for Linux x86_64
+  (version and hash pinned in the derivation; the hash is
+  taken from the release's signed manifest) and installs
+  `bin/albyhub` and `lib/libldk_node.so`, using
+  autoPatchelf to fit the binary to the Nix store.
+- `files/scripts/bootstrap-albyhub.sh`: idempotent starter,
+  run by nixwrap on every nix invocation when the flag
+  `/home/hatch/.config/vm-albyhub/autostart` exists. It
+  starts the hub from the Nix profile if it is not running,
+  with `HOME=/home/hatch`: the hub keeps its wallet database
+  in `$HOME/.local/share/albyhub`, and /root does not survive
+  a VM clear, so this is what makes the wallet persistent.
+  Logs and the pidfile live in
+  `/home/hatch/.local/state/albyhub/`.
+
+The hub serves its web UI on port **8081** (8080 is the API
+bridge) and binds all interfaces, so reach it over the
+tailnet or through an SSH tunnel, and set a strong unlock
+password during first-run setup.
+
+Enablement, in order:
+
+1. Install the package: `nix-env -f files/albyhub/albyhub.nix -i`
+   (adjust the path to the repo checkout).
+2. Run `sh files/scripts/install-files.sh --with-albyhub`
+   from the repo root: it installs the module's bootstrap
+   script and creates its autostart flag.
+3. Run any nix command once to start the hub through the
+   bootstrap.
+4. Verify: `curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8081/`
+   returns `200`.
+5. First-run setup is the user's step: tunnel in with
+   `ssh -L 8081:127.0.0.1:8081 root@<node>`, open
+   http://localhost:8081, set the unlock password, create
+   the wallet, and back up the recovery words **off this
+   VM** before funding it. Keep balances small: this is a
+   hot wallet on a free VM.
+
+Version bumps: change `version` and the tarball `sha256` in
+`albyhub.nix` together, taking the new hash from the target
+release's signed `manifest.txt`.

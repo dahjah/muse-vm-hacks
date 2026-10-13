@@ -22,6 +22,7 @@ warn() { printf 'WARN  %s: %s\n' "$1" "$2"; WARNS=$((WARNS + 1)); }
 fail() { printf 'FAIL  %s: %s\n' "$1" "$2"; FAILS=$((FAILS + 1)); }
 BRIDGE_FLAG=/home/hatch/.config/vm-api-bridge/autostart
 OUTBOUND_FLAG=/home/hatch/.config/vm-tailscale/outbound
+ALBYHUB_FLAG=/home/hatch/.config/vm-albyhub/autostart
 
 run_checks() {
   FAILS=0
@@ -31,6 +32,7 @@ run_checks() {
     extra=""
     [ -f "$BRIDGE_FLAG" ] && extra="$extra --with-bridge"
     [ -f "$OUTBOUND_FLAG" ] && extra="$extra --with-tailnet-outbound"
+    [ -f "$ALBYHUB_FLAG" ] && extra="$extra --with-albyhub"
     if /home/hatch/scripts/install-files.sh --check $extra >/dev/null 2>&1; then
       pass "layout (installed files match the install manifest)"
     else
@@ -69,6 +71,13 @@ run_checks() {
       pass "profile (api-bridge installed)"
     else
       fail "profile" "api-bridge flag set but package missing (INSTALL.md section 11)"
+    fi
+  fi
+  if [ -f "$ALBYHUB_FLAG" ]; then
+    if printf '%s\n' "$Q" | grep -q '^albyhub'; then
+      pass "profile (albyhub installed)"
+    else
+      fail "profile" "albyhub flag set but package missing (INSTALL.md section 13)"
     fi
   fi
   # Tailscale daemon state, reported in parts: state, health,
@@ -152,6 +161,14 @@ for h in d.get("Health") or []: print("HEALTH", h)
       pass "bridge (health ok)"
     else
       fail "bridge" "no health response on 127.0.0.1:8080 (INSTALL.md section 11)"
+    fi
+  fi
+  # Alby Hub, when the module is enabled.
+  if [ -f "$ALBYHUB_FLAG" ]; then
+    if curl -fs --max-time 5 http://127.0.0.1:8081/ >/dev/null 2>&1; then
+      pass "albyhub (UI responding on 8081)"
+    else
+      fail "albyhub" "no response on 127.0.0.1:8081 (INSTALL.md section 13)"
     fi
   fi
 }

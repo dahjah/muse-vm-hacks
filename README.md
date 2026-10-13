@@ -444,6 +444,8 @@ that; what they may reach is still decided by the policy.
 | `files/scripts/bootstrap-api-bridge.sh` | Idempotent starter for the bridge server |
 | `files/hooks/api-bridge.sh` | Poll script for the bridge job hook |
 | `postman/muse-bridge.postman_collection.json` | Postman collection for testing the bridge from a tailnet device |
+| `files/albyhub/` | Optional module (§13): Alby Hub package (derivation fetching the official release) |
+| `files/scripts/bootstrap-albyhub.sh` | Idempotent starter for the Alby Hub server |
 
 ## Optional module: API Bridge
 
@@ -628,6 +630,16 @@ restriction for exactly those destinations. (If you chose the
 unrestricted policy in step 1, the module is what makes that
 access usable from programs on the VM.)
 INSTALL.md section 12 covers it.
+
+## Optional module: Alby Hub
+
+The repository also contains an optional module that runs
+Alby Hub, a self-custodial Lightning wallet hub with Nostr
+Wallet Connect, on the VM (`files/albyhub/`, packaged with
+Nix from the official release), for users who want a small
+always-on Lightning balance reachable from their own apps.
+It is opt-in and independent of the base setup; `INSTALL.md`
+§13 covers installation and operation.
 
 ## Translations
 
