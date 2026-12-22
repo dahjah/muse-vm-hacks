@@ -5,10 +5,10 @@
 # alone, changed files are refreshed.
 #
 # Usage (install, from the repo clone):
-#   sh files/scripts/install-files.sh [--with-bridge] [--with-tailnet-outbound] [--with-albyhub]
+#   sh files/scripts/install-files.sh [--with-bridge] [--with-tailnet-outbound] [--with-albyhub] [--with-buzz]
 # Usage (drift check, anywhere; the installed copy at
 # ~/scripts/install-files.sh works standalone):
-#   install-files.sh [--with-bridge] [--with-tailnet-outbound] [--with-albyhub] --check
+#   install-files.sh [--with-bridge] [--with-tailnet-outbound] [--with-albyhub] [--with-buzz] --check
 #   --with-bridge  also handle the API Bridge module's scripts,
 #                  its ~/bridge/src tool copies and its autostart
 #                  flag (INSTALL.md 11).
@@ -23,6 +23,8 @@
 #                  separate explicit step after the user is
 #                  ready for first-run setup, so the watchdog
 #                  cannot start an unconfigured hub early.
+#   --with-buzz    also handle the Buzz connector module's client
+#                  and mention hook script (INSTALL.md 14).
 #   --check        write nothing; verify each installed file
 #                  against the manifest recorded at install
 #                  time and exit 1 on any drift.
@@ -45,12 +47,14 @@ CHECK=0
 BRIDGE=0
 OUTBOUND=0
 ALBYHUB=0
+BUZZ=0
 for a in "$@"; do
   case "$a" in
     --check) CHECK=1 ;;
     --with-bridge) BRIDGE=1 ;;
     --with-tailnet-outbound) OUTBOUND=1 ;;
     --with-albyhub) ALBYHUB=1 ;;
+    --with-buzz) BUZZ=1 ;;
     *) echo "install-files.sh: unknown argument: $a" >&2; exit 2 ;;
   esac
 done
@@ -202,6 +206,12 @@ if [ "$ALBYHUB" = 1 ]; then
   # No autostart flag here (see header): INSTALL.md 13 creates
   # it only after the user confirms readiness for first-run
   # setup. An existing flag is left untouched.
+fi
+
+if [ "$BUZZ" = 1 ]; then
+  [ "$CHECK" = 0 ] && mkdir -p /home/hatch/.config/vm-buzz /home/hatch/.local/state/vm-buzz
+  place "$FILES/buzz/buzz.py" /home/hatch/buzz/bin/buzz.py 755
+  place "$FILES/hooks/buzz-mentions.sh" /home/hatch/hooks/scripts/buzz-mentions.sh 755
 fi
 
 if [ "$CHECK" = 0 ]; then

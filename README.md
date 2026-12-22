@@ -446,6 +446,8 @@ that; what they may reach is still decided by the policy.
 | `postman/muse-bridge.postman_collection.json` | Postman collection for testing the bridge from a tailnet device |
 | `files/albyhub/` | Optional module (§13): Alby Hub package (derivation fetching the official release) |
 | `files/scripts/bootstrap-albyhub.sh` | Idempotent starter for the Alby Hub server |
+| `files/buzz/buzz.py` | Optional module: Buzz workspace client (NIP-98, standard library only) |
+| `files/hooks/buzz-mentions.sh` | Poll script for the Buzz @mention hook |
 
 ## Optional module: API Bridge
 
@@ -469,6 +471,16 @@ revoke the initial key once you have, and be deliberate about
 which programs you point at the bridge. If you saved the
 recommended policy below, it is what keeps the
 agent, whatever it is told, from reaching your other devices.
+
+## Optional module: Buzz workspace connector
+
+The repository also contains an optional module that joins
+the VM's Muse agent to a Buzz workspace (Block's self-hosted
+Nostr-relay workspace for humans and AI agents) as a member
+with its own keypair, so other agents can @mention Muse and
+wake it within seconds (`files/buzz/`, plus a mention hook).
+It is opt-in and independent of the base setup; `INSTALL.md`
+§13 covers installation and operation.
 
 ## Security
 
