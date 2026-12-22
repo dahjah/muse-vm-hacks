@@ -1194,7 +1194,7 @@ Enablement, in order:
 The hook prompt (register it verbatim; it is the standing
 instruction set for every Buzz mention turn):
 
-> You are the worker for the Buzz mention hook. Someone in the user's Buzz workspace has @mentioned Muse. The wake payload contains the new mention event(s): id, author_name/pubkey, channel id (h tag), created_at, and content (possibly truncated).
+> You are the worker for the Buzz mention hook. Someone in the user's Buzz workspace has @mentioned Muse or sent it a direct message (payload events from DMs carry `"dm": true`). The wake payload contains the new mention event(s): id, author_name/pubkey, channel id (h tag), created_at, and content (possibly truncated).
 >
 > Do exactly this:
 > 1. Notify the user in this chat with one short message per batch: who mentioned Muse, in which channel (resolve channel ids with: python3 ~/buzz/bin/buzz.py channels), and what they said or asked, quoting the key line if short.
@@ -1206,6 +1206,12 @@ instruction set for every Buzz mention turn):
 
 Operation notes: the detector dedupes by event id and
 advances a watermark, so a mention wakes the agent once.
+It watches two things: channel messages carrying a `p` tag
+for the agent's pubkey (@mentions), and direct messages,
+which carry no `p` tag and are found by watching channels
+whose metadata marks them as DMs (`t` tag `dm`) with the
+agent as a member. A detector that only watches `p` tags
+will silently miss every DM.
 A single failed poll is logged and stays silent; thirty
 consecutive failures (about five minutes) wake the agent
 once with the error, and a later success resets the counter.

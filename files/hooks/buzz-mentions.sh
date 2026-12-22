@@ -76,7 +76,7 @@ for e in data.get("mentions", [])[:5]:
     mentions.append({
         "id": e.get("id"), "author_name": e.get("author_name"),
         "pubkey": e.get("pubkey"), "channel_id": chan,
-        "created_at": e.get("created_at"),
+        "created_at": e.get("created_at"), "dm": bool(e.get("dm")),
         "content": (e.get("content") or "")[:2000],
     })
 print(data.get("count", 0), json.dumps({"mentions": mentions}))

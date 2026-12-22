@@ -260,6 +260,22 @@ def cmd_mentions(args):
     f = {"kinds": [9], "#p": [pk], "limit": args.limit}
     if since: f["since"] = since
     evs = [e for e in query([f], sk) if e["pubkey"] != pk and e["id"] not in seen]
+    # DMs carry no p tag: they are kind-9 messages in a channel whose
+    # kind-39000 metadata has a "t"="dm" tag and lists us as a member.
+    # Watch those channels too, or direct messages never wake the agent.
+    dm_channels = []
+    for e in query([{"kinds": [39000], "#p": [pk], "limit": 100}], sk):
+        if any(len(x) > 1 and x[0] == "t" and x[1] == "dm" for x in e.get("tags", [])):
+            cid = tag(e, "d")
+            if cid: dm_channels.append(cid)
+    if dm_channels:
+        f = {"kinds": [9], "#h": dm_channels, "limit": args.limit}
+        if since: f["since"] = since
+        known = {e["id"] for e in evs}
+        for e in query([f], sk):
+            if e["pubkey"] != pk and e["id"] not in seen and e["id"] not in known:
+                e["dm"] = True
+                evs.append(e)
     evs.sort(key=lambda e: e.get("created_at", 0))
     evs = enrich_names(evs, sk)
     if state_path and not args.no_update:
