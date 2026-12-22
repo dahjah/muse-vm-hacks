@@ -41,6 +41,22 @@ if [ "${HATCH_HOOK_DRY_RUN:-0}" = "1" ]; then
   ARGS+=(--no-update)
 fi
 
+# Presence heartbeat: publish "online" at most every 45 s, only from
+# this detector while it is actually polling. The relay expires
+# presence after 180 s, so if this VM or hook dies the indicator
+# goes offline on its own instead of staying green forever.
+if [ "${HATCH_HOOK_DRY_RUN:-0}" != "1" ]; then
+  last=$(cat "$STATE_DIR/last-presence" 2>/dev/null || echo 0)
+  now=$(date +%s)
+  if [ $((now - last)) -ge 45 ]; then
+    if python3 "$BUZZ" presence online >/dev/null 2>&1; then
+      echo "$now" > "$STATE_DIR/last-presence"
+    else
+      log "buzz presence heartbeat failed" '{}'
+    fi
+  fi
+fi
+
 OUT=$(mktemp)
 ERR=$(mktemp)
 trap 'rm -f "$OUT" "$ERR"' EXIT
@@ -85,6 +101,22 @@ PY
 EOF
 
 if [ "$COUNT" -gt 0 ]; then
+  # Acknowledge like the other agents: eyes reaction + typing in
+  # each mentioned channel, before waking the agent.
+  if [ "${HATCH_HOOK_DRY_RUN:-0}" != "1" ]; then
+    python3 - "$OUT" "$BUZZ" <<'PYEOF' || true
+import json, subprocess, sys
+data = json.load(open(sys.argv[1])); buzz = sys.argv[2]
+for e in data.get("mentions", [])[:5]:
+    chan = next((x[1] for x in e.get("tags", []) if x and x[0] == "h" and len(x) > 1), None)
+    subprocess.run(["python3", buzz, "react", "--event", e["id"],
+                    "--emoji", "\U0001f440", "--author", e["pubkey"]],
+                   capture_output=True, timeout=20)
+    if chan:
+        subprocess.run(["python3", buzz, "typing", "--channel", chan],
+                       capture_output=True, timeout=20)
+PYEOF
+  fi
   wake "Buzz mention for Muse" "$PAYLOAD"
 else
   silent "no new buzz mentions" '{}'
