@@ -64,7 +64,11 @@ if ! flock -n 9; then
   silent "recovery already in progress in another poll" '{}'
 fi
 
-OUT="$(/home/hatch/bin/nix --version 2>&1 | tr -d '\000-\037"\\' | cut -c1-200)"
+# Close the lock fd in the recovery child: daemons the bootstraps
+# start must not inherit it, or they hold the recovery lock for
+# their whole lifetime and later recoveries stall as "already in
+# progress" (found in fresh-VM testing, 2026-12-23).
+OUT="$(/home/hatch/bin/nix --version 9>&- 2>&1 | tr -d '\000-\037"\\' | cut -c1-200)"
 RC=$?
 DOWN="$(services_down)"
 if [ $RC -eq 0 ] && printf '%s' "$OUT" | grep -q 'nix (Nix)' && [ -z "$DOWN" ]; then

@@ -13,6 +13,7 @@ TSD=/root/.nix-profile/bin/tailscaled
 mkdir -p "$STATE" /run/tailscale
 
 # Serialize (the daemon start takes seconds; polls/invocations can overlap).
+# The daemon starts below close fd 9: it must not inherit this lock.
 exec 9>"$STATE/bootstrap.lock"
 flock -n 9 || exit 0
 
@@ -73,12 +74,12 @@ if ! pgrep -f 'nix-profile/bin/tailscale[d]' >/dev/null; then
       -u https_proxy -u http_proxy -u all_proxy \
       setsid "$TSD" --tun=userspace-networking --statedir="$STATE" \
         --socks5-server=localhost:1055 --outbound-http-proxy-listen=localhost:1056 \
-        >>"$STATE/tailscaled.log" 2>&1 &
+        >>"$STATE/tailscaled.log" 2>&1 9>&- &
   else
     env -u HTTPS_PROXY -u HTTP_PROXY -u ALL_PROXY \
       -u https_proxy -u http_proxy -u all_proxy \
       setsid "$TSD" --tun=userspace-networking --statedir="$STATE" \
-        >>"$STATE/tailscaled.log" 2>&1 &
+        >>"$STATE/tailscaled.log" 2>&1 9>&- &
   fi
   log "tailscaled started"
   for _ in $(seq 1 15); do
