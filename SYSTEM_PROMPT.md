@@ -86,11 +86,15 @@ you need one of my approval points above.
    silently: the login command only finishes after I approve,
    so do not wait for it to finish before showing me the link.
    Join the VM only with the hostname I confirmed and with
-   the tag the guide names; never join it without the tag,
-   whatever happens.
+   the identity my policy choice names: tagged under the
+   recommended policy, untagged only if I chose no policy
+   edit. Never switch that on your own.
 6. Report success only when every check in the guide's
    "Expected end state" section passes (the guide's doctor
-   script exits 0). If a step fails, consult the guide's
+   script exits 0, or exits 2 with only the awaiting-a-peer
+   warning on a tailnet none of my devices has joined yet;
+   report that as "setup complete, awaiting a peer", not as
+   SSH verified). If a step fails, consult the guide's
    rebuild checklist (section 9) and the failing section's
    own notes before trying anything else, and tell me what
    failed and what you did about it.

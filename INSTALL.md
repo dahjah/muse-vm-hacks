@@ -140,11 +140,15 @@ warning is expected until a member device joins, even with a
 correct SSH rule: no source peer exists yet. Do not diagnose
 SSH policy from Health before a peer is visible, and do not
 edit ACLs for it. Peer existence in the netmap is what
-matters, not peer online state. Compare the first label
+matters, not peer online state. With no source peer yet, the
+doctor exits 2 with only that warning: that is "setup
+complete, awaiting a peer", a finished setup, not a stall.
+Compare the first label
 of `Self.DNSName` with the saved hostname; if they differ, tell the
 user the name the VM actually got, and change nothing on your own.
 Done means the user can `ssh root@<hostname>` from their own
-device. From then on, reboots self-recover the whole stack; your only
+device, or, before any member device has joined, doctor exit
+2 as above. From then on, reboots self-recover the whole stack; your only
 recurring job is not to be surprised by it.
 
 
@@ -554,7 +558,8 @@ What the doctor cannot fix, in the order it will matter:
    chat at once as §7 says, and the user approves it in a browser.
 5. The ACL policy lives in the user's Tailscale
    account (server-side) and survives; the doctor's tailscale
-   layer confirms Health is `[]` and that the node's tag state
+   layer confirms Health is `[]` (or only the awaiting-peer
+   SSH warning, exit 2) and that the node's tag state
    matches `~/.config/vm-tailscale/policy-choice`. A mismatch is
    rejoined with the command in item 4 (flag per the recorded
    choice), never left as it is. An SSH health warning with no
@@ -684,8 +689,16 @@ registration completes; verify only after step 4.
 Re-running this section when an "API Bridge" side chat or
 `api-bridge` hook already exists: reuse both (the chat id and
 hook registration are the state; recreating either orphans
-the other). Repeat steps 1, 2, 5, and 6, which are idempotent
-and keep existing keys.
+the other). Repeat steps 1 and 2, then stop the running
+server if one is up (`kill "$(cat
+~/.local/state/api-bridge/server.pid)"`) before steps 5 and
+6: step 1 may have installed a newer package, and the
+bootstrap will not replace a server already running, so
+verification could pass against the old server while
+`~/bridge/src/` tools are new. Existing keys are kept.
+Reusing the hook registration also means a changed hook
+prompt in a newer release is not picked up; re-register
+deliberately when the prompt changes.
 
 Enablement, in order. This section is run only when the user
 asks for the bridge, separately from the core setup; do not

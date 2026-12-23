@@ -342,9 +342,9 @@ Common snags, from real installs:
   tag is not defined in the policy of the tailnet being
   joined. Define it first (recommended policy, Security
   below), then regenerate the login link; do not reuse the
-  failed one. The owner list may be empty (`"tag:muse": []`,
-  admin roles only); defining the tag is what unblocks the
-  join.
+  failed one. The owner list may be empty (`"tag:muse": []`
+  sufficed for an admin-approved join); defining the tag is
+  what unblocks the join.
 - **SSH health warning in `tailscale status`, doctor WARN
   "awaiting a source peer".** On the first node in an empty
   tailnet this is expected until one of your own devices

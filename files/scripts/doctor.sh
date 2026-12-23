@@ -93,6 +93,8 @@ for h in d.get("Health") or []: print("HEALTH", h)
   TS_PEERS=$(printf '%s\n' "$TSINFO" | sed -n 3p); TS_PEERS=${TS_PEERS:-0}
   TS_MEMBER=$(printf '%s\n' "$TSINFO" | sed -n 4p); TS_MEMBER=${TS_MEMBER:-0}
   TS_HEALTH=$(printf '%s\n' "$TSINFO" | sed -n 's/^HEALTH //p')
+  TS_HEALTH_SSH=$(printf '%s\n' "$TS_HEALTH" | grep -i ssh || true)
+  TS_HEALTH_OTHER=$(printf '%s\n' "$TS_HEALTH" | grep -iv ssh || true)
   if [ "$TS_STATE" = Running ] && [ "$TS_ONLINE" = 1 ]; then
     pass "tailscale (Running, online, $TS_PEERS peers, $TS_MEMBER member-owned)"
   else
@@ -100,16 +102,22 @@ for h in d.get("Health") or []: print("HEALTH", h)
   fi
   if [ -z "$TS_HEALTH" ]; then
     pass "tailscale health []"
-  elif printf '%s' "$TS_HEALTH" | grep -qi ssh; then
-    if [ "$TS_PEERS" = 0 ]; then
-      warn "tailscale ssh source" "VM ready, awaiting a source peer: no peers visible, so an autogroup:member SSH rule has no source device yet. Join a member device before changing policy. Health: $TS_HEALTH"
-    elif [ "$TS_MEMBER" = 0 ]; then
-      warn "tailscale ssh source" "VM ready, awaiting a source peer: peers visible but none member-owned (all tagged); join a member device or add a tag-to-tag SSH rule. Health: $TS_HEALTH"
-    else
-      fail "tailscale ssh policy" "member peer present but access controls still allow nobody; check an ssh rule covers this node for that source. Health: $TS_HEALTH"
-    fi
   else
-    fail "tailscale health" "$TS_HEALTH"
+    # SSH-access warning and other health entries are judged
+    # separately: a pending-peer WARN must never mask a real
+    # failure (DERP, DNS, ...) reported alongside it.
+    if [ -n "$TS_HEALTH_OTHER" ]; then
+      fail "tailscale health" "$TS_HEALTH_OTHER"
+    fi
+    if [ -n "$TS_HEALTH_SSH" ]; then
+      if [ "$TS_PEERS" = 0 ]; then
+        warn "tailscale ssh source" "VM ready, awaiting a source peer: no peers visible, so an autogroup:member SSH rule has no source device yet. Join a member device before changing policy. Health: $TS_HEALTH_SSH"
+      elif [ "$TS_MEMBER" = 0 ]; then
+        warn "tailscale ssh source" "VM ready, awaiting a source peer: peers visible but none member-owned (all tagged); join a member device or add a tag-to-tag SSH rule. Health: $TS_HEALTH_SSH"
+      else
+        fail "tailscale ssh policy" "member peer present but access controls still allow nobody; check an ssh rule covers this node for that source. Health: $TS_HEALTH_SSH"
+      fi
+    fi
   fi
   # Identity must match the user's recorded choice
   # (~/.config/vm-tailscale/policy-choice: tagged|untagged).
