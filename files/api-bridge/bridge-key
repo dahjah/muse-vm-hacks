@@ -12,7 +12,9 @@ available).
 Usage:
   bridge-key add <name>            create a key, print it once
   bridge-key list                  show key names and metadata
-  bridge-key revoke <name>         remove a key
+  bridge-key revoke <name>         remove a key; if ~/bridge/token
+                                   holds that key, delete the file
+                                   too, so the key cannot return
   bridge-key import-legacy [name]  import ~/bridge/token as a
                                    named key (default name:
                                    legacy-token)
@@ -105,9 +107,30 @@ def cmd_revoke(name):
     kept = [e for e in data["keys"] if e["name"] != name]
     if len(kept) == len(data["keys"]):
         die("no key named %r" % name)
+    revoked = {e["sha256"] for e in data["keys"] if e["name"] == name}
     data["keys"] = kept
     save(data)
     print("key %r revoked" % name)
+    # The bootstrap rebuilds a missing keyring from ~/bridge/token. If
+    # that file holds the key just revoked, it must go as well, or the
+    # key would be registered again on the next rebuild.
+    try:
+        with open(TOKEN_FILE) as f:
+            token = f.read().strip()
+    except FileNotFoundError:
+        return
+    except OSError as e:
+        die("key %r is revoked in the keyring, but %s could not be read "
+            "(%s); if it holds this key, delete it by hand"
+            % (name, TOKEN_FILE, e))
+    if token and digest(token) in revoked:
+        try:
+            os.unlink(TOKEN_FILE)
+        except OSError as e:
+            die("key %r is revoked in the keyring, but %s still holds it "
+                "and could not be deleted (%s); delete it by hand"
+                % (name, TOKEN_FILE, e))
+        print("deleted %s (it held the revoked key)" % TOKEN_FILE)
 
 
 def cmd_import_legacy(name):

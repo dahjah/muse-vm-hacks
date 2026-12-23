@@ -2,14 +2,29 @@
 # Idempotent starter for the muse-api-bridge server (nix-installed) on
 # a Muse VM. Mirrors bootstrap-tailscale.sh: safe to run on every nix
 # invocation; a cheap no-op when the server is already running.
-# Runtime state (job queue, token) lives in ~/bridge/; logs and the
-# pidfile live in ~/.local/state/api-bridge/.
+# Runtime state (job queue, keys) lives in ~/bridge/; logs and the
+# pidfile live in ~/.local/state/api-bridge/. Everything this script
+# and the server create is private to the user (umask 077).
+umask 077
 STATE=/home/hatch/.local/state/api-bridge
 BRIDGE_HOME=/home/hatch/bridge
 BIN=/root/.nix-profile/bin/muse-api-bridge-server
 mkdir -p "$STATE" "$BRIDGE_HOME/inbox" "$BRIDGE_HOME/outbox" "$BRIDGE_HOME/bin"
 LOG="$STATE/bootstrap.log"
 ts() { date -Iseconds; }
+
+# Keep a log to its newest 2000 lines once it passes 5 MB. Rewritten
+# in place, so a process appending to it keeps its open file.
+cull_log() {
+  [ -f "$1" ] || return 0
+  [ "$(wc -c < "$1" 2>/dev/null || echo 0)" -gt 5242880 ] || return 0
+  if tail -n 2000 "$1" > "$1.cull" 2>/dev/null; then
+    cat "$1.cull" > "$1" 2>/dev/null || true
+  fi
+  rm -f "$1.cull"
+}
+cull_log "$STATE/server.log"
+cull_log "$LOG"
 
 # The agent calls the bridge tools by their ~/bridge/bin paths.
 # Point those symlinks at the copies in ~/bridge/src, not the nix
@@ -23,27 +38,34 @@ ts() { date -Iseconds; }
 for tool in bridge-respond bridge-key; do
   if [ -e "$BRIDGE_HOME/src/$tool" ]; then
     ln -sf "$BRIDGE_HOME/src/$tool" "$BRIDGE_HOME/bin/$tool"
+  else
+    echo "$(ts) warning: $BRIDGE_HOME/src/$tool missing, no ~/bridge/bin/$tool link; run install-files.sh --with-bridge from the repo" >> "$LOG"
   fi
 done
 for tool in bridge-reply bridge-next bridge-close; do
   if [ -e "$BRIDGE_HOME/src/bridge-session" ]; then
     ln -sf "$BRIDGE_HOME/src/bridge-session" "$BRIDGE_HOME/bin/$tool"
+  else
+    echo "$(ts) warning: $BRIDGE_HOME/src/bridge-session missing, no ~/bridge/bin/$tool link; run install-files.sh --with-bridge from the repo" >> "$LOG"
   fi
 done
 
-# The bearer token is runtime state, never part of the nix package
-# (the store is world-readable). Generate one on first run.
-if [ ! -f "$BRIDGE_HOME/token" ]; then
-  python3 -c "import secrets; print(secrets.token_hex(24))" > "$BRIDGE_HOME/token" \
-    && chmod 600 "$BRIDGE_HOME/token" \
-    && echo "$(ts) generated bridge token" >> "$LOG"
-fi
-
-# Seed the named keyring from that token (the server prefers
-# keys.json when it exists; bridge-key manages it from then on).
-# The raw key stays readable in the token file, which is how
-# the user learns the initial key; its keyring name is "initial".
+# The keyring and the initial key are runtime state, never part of
+# the nix package (the store is world-readable). When the keyring
+# is missing (first start, or keys.json deleted), it is seeded
+# from ~/bridge/token under the name "initial"; a token file that
+# is missing then gets a fresh random key first. There is no
+# documented or shared default key. Once the keyring exists the
+# token file is left alone, and bridge-key revoke deletes the
+# token file when it holds the revoked key, so a revoked key
+# cannot be seeded back (bridge-key manages the keyring from
+# then on). The user reads the initial key over SSH, not in chat.
 if [ ! -f "$BRIDGE_HOME/keys.json" ]; then
+  if [ ! -f "$BRIDGE_HOME/token" ]; then
+    python3 -c "import secrets; print(secrets.token_hex(24))" > "$BRIDGE_HOME/token" \
+      && chmod 600 "$BRIDGE_HOME/token" \
+      && echo "$(ts) generated random initial bridge key" >> "$LOG"
+  fi
   python3 - "$BRIDGE_HOME" <<'PYEOF' && echo "$(ts) seeded bridge keyring (key name: initial)" >> "$LOG"
 import hashlib, json, os, sys
 base = sys.argv[1]

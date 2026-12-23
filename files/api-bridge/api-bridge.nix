@@ -13,7 +13,7 @@ let
 in
 pkgs.stdenv.mkDerivation {
   pname = "muse-api-bridge";
-  version = "0.3.1";
+  version = "0.4.0";
   src = ./.;
 
   nativeBuildInputs = [ pkgs.makeWrapper ];

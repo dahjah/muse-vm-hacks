@@ -3,7 +3,9 @@
 # no live claim, claim it and wake the API Bridge side chat's agent
 # (the hook definition carries the delivery target and the standing
 # instructions). A claim goes stale after 15 minutes so a job whose
-# agent died is offered again.
+# agent died is offered again. Nothing is offered while the bridge
+# server is not running: no requester is waiting on such a job, and
+# the server removes it when it starts.
 set -euo pipefail
 source "$HATCH_HOOK_RUNTIME"
 
@@ -31,15 +33,24 @@ for c in "$STATE"/*.claim; do
   [ -f "$INBOX/$cid.json" ] || rm -f "$c"
 done
 
+if ! pgrep -f 'libexec/server\.py' >/dev/null 2>&1; then
+  silent "bridge server not running; no job offered" '{}'
+fi
+
 now=$(date +%s)
 target=""
 for j in "$INBOX"/*.json; do
   [ -e "$j" ] || continue
   id=$(basename "$j" .json)
+  # Job ids are hex (the server names them); anything else in the
+  # inbox is not a job.
+  case "$id" in ''|*[!a-f0-9]*) continue ;; esac
   [ -e "$OUTBOX/$id.txt" ] && continue
   claim="$STATE/$id.claim"
   if [ -f "$claim" ]; then
     claimed_at=$(cat "$claim" 2>/dev/null || echo 0)
+    # A claim that is not a timestamp counts as stale.
+    case "$claimed_at" in ''|*[!0-9]*) claimed_at=0 ;; esac
     [ $((now - claimed_at)) -lt 900 ] && continue
   fi
   target="$id"
