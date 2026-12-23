@@ -5,10 +5,11 @@ Tailscale SSH, receive-only). The second, optional and separate,
 adds the API Bridge afterwards; send it only if you want the
 bridge, and only once the core setup passes its checks.
 
-The repository URL and the commit to install are already filled
-in: Muse installs exactly that commit, not whatever the branch
-holds later. (After changing the repository, set the commit in
-both blocks to the new one.) Nothing in either block needs
+The repository URL and the release tag to install are already
+filled in: Muse installs exactly that tagged release, not
+whatever the branch holds later. (After changing the
+repository, tag the new release and set the tag in both blocks
+to the new one.) Nothing in either block needs
 editing: Muse asks you for the VM's hostname on your tailnet
 during the setup.
 
@@ -37,10 +38,10 @@ triggers a safety check, stop, tell me in plain words which
 step it was, and wait for me to confirm before continuing.
 
 1. Clone https://github.com/dahjah/muse-vm-hacks.git into
-   ~/muse-vm-hacks (if it is already cloned, run git fetch in
-   the existing copy instead). Then check out exactly this
-   commit, and use the files of no other:
-   git -C ~/muse-vm-hacks checkout --detach 6259b0464173dfa3f3b1b071310854e9af2f74d3
+   ~/muse-vm-hacks (if it is already cloned, run git fetch
+   --tags in the existing copy instead). Then check out
+   exactly this release tag, and use the files of no other:
+   git -C ~/muse-vm-hacks checkout --detach setup-v1
    If that command fails, stop and tell me.
 2. Read INSTALL.md in that repo, in full, before running
    anything. Audit the scripts it tells you to run against
@@ -95,8 +96,8 @@ asking you to add the optional API Bridge module from that
 repository, following INSTALL.md section 11 exactly.
 
 1. Use the existing clone at ~/muse-vm-hacks (clone and check
-   out the pinned commit 6259b0464173dfa3f3b1b071310854e9af2f74d3 first if it is missing,
-   as in the core setup). Read INSTALL.md section 11 in full
+   out the release tag setup-v1 first if it is missing, as in
+   the core setup). Read INSTALL.md section 11 in full
    before running anything, and audit the scripts it tells
    you to run against what the guide says they do; if they do
    not match, stop and tell me.
