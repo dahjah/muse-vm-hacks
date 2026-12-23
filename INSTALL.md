@@ -5,8 +5,8 @@
 You are being handed a working system to reproduce.
 Execute in the order below; every script is idempotent, so re-running a
 step is safe. The core phases are in this section and §4–§9; §1–§3
-and §10 explain *why* and record platform quirks, and §11–§12 document
-optional modules, neither of which is part of the core setup; the `files/` tree holds the exact scripts. If `/home/hatch` already contains the files (same VM, state loss
+and §10 explain *why* and record platform quirks, and §11–§13 document
+optional modules, none of which is part of the core setup; the `files/` tree holds the exact scripts. If `/home/hatch` already contains the files (same VM, state loss
 only), skip to the §9 checklist instead.
 
 The user's setup prompt is their informed authorization to clone
