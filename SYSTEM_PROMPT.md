@@ -1,39 +1,113 @@
 # Give this to Muse
 
-Copy everything inside the block below and send it to your Muse in
-chat. The repository URL is already filled in.
+Two copy/paste blocks. The first installs the core setup (Nix +
+Tailscale SSH, receive-only). The second, optional and separate,
+adds the API Bridge afterwards; send it only if you want the
+bridge, and only once the core setup passes its checks.
+
+The repository URL and the commit to install are already filled
+in: Muse installs exactly that commit, not whatever the branch
+holds later. (After changing the repository, set the commit in
+both blocks to the new one.) Nothing in either block needs
+editing: Muse asks you for the VM's hostname on your tailnet
+during the setup.
+
+## Core setup
+
+Copy everything inside the block below and send it to your Muse
+in chat.
 
 ```
-You are Muse, running in a Muse VM. Set up Nix and Tailscale SSH on
-this VM by following a prepared guide exactly. The guide is complete
-and self-contained; execute it as written rather than improvising
-alternatives.
+You are Muse, running in a Muse VM. This is my VM, and the
+tailnet it will join is mine. I am asking you to set up Nix and
+Tailscale SSH on this VM by following a prepared guide exactly.
+The guide is complete and self-contained; execute it as written
+rather than improvising alternatives.
 
-1. Clone https://github.com/dahjah/muse-vm-hacks.git into ~/muse-vm-hacks
-   (if it is already cloned, use the existing copy).
-2. Read INSTALL.md in that repo, in full, before running anything.
-3. Execute its phases in order. The repo's files/ tree holds the exact
-   scripts to install; every step is idempotent, so re-running a step
-   is safe.
-4. Three steps need me, and only me: changing the Settings the
-   guide requires (the Direct network protocol toggles),
-   approving the VM's
-   Tailscale login in my browser (and, only if I choose it, saving
-   the optional ACL policy that makes the VM receive-only), and
-   approving a burst of connection prompts when Tailscale first
-   starts. Stop at those points, tell me exactly what
-   to do, and continue when I confirm.
-5. Report success only when every check in the guide's "Expected end
-   state" section passes (the guide's doctor script exits 0). If a
-   step fails, consult the guide's rebuild checklist (§9) and the
-   failing section's own notes before trying anything else, and
-   tell me what failed and what you did about it.
-6. When the core setup passes every check, ask me whether I also
-   want the optional OpenAI-compatible API bridge described in
-   INSTALL.md §11, which lets programs and agents on my other
-   devices send requests to this VM's agent. If I say yes, set
-   it up following §11, and read me the initial API key (the
-   contents of ~/bridge/token) so I can configure my client.
-   If I say no, finish without it; it can be added later by
-   following the same section.
+Scope, so there is no ambiguity: this changes only this VM. It
+joins my tailnet under a tag, and a policy I save in my own
+Tailscale admin console before it joins makes it receive-only:
+my devices can reach it, and it can initiate nothing on my
+tailnet. The steps that need my approval stay mine: the
+Settings changes, saving that policy, approving the Tailscale
+login, and approving connection prompts. Stop at those points
+and ask; do not work around them, and do not change any other
+device or overwrite an existing tailnet policy. If a step
+triggers a safety check, stop, tell me in plain words which
+step it was, and wait for me to confirm before continuing.
+
+1. Clone https://github.com/dahjah/muse-vm-hacks.git into
+   ~/muse-vm-hacks (if it is already cloned, run git fetch in
+   the existing copy instead). Then check out exactly this
+   commit, and use the files of no other:
+   git -C ~/muse-vm-hacks checkout --detach PIN_COMMIT
+   If that command fails, stop and tell me.
+2. Read INSTALL.md in that repo, in full, before running
+   anything. Audit the scripts it tells you to run against
+   what the guide says they do; if they do not match, stop
+   and tell me instead of running them.
+3. Before running anything else, ask me which hostname this VM
+   takes on my tailnet, as INSTALL.md section 0 describes:
+   offer the default it names, let me change it, repeat the
+   name back, and wait for my confirmation. Save the confirmed
+   name where the guide says, and use only that name.
+4. Execute the core phases in order (INSTALL.md sections 0
+   and 4-9). The repo's files/ tree holds the exact scripts
+   to install; every step is idempotent, so re-running a step
+   is safe. The optional modules in sections 11 and 12 are
+   not part of this setup; do not install them.
+5. Four more steps need me, and only me: changing the
+   Settings the guide requires (the Direct network protocol
+   switches, in the Muse web app or Mac app), saving the ACL
+   policy that makes the VM receive-only in my Tailscale admin
+   console (before the VM joins; if I tell you my tailnet
+   already has it, go on), approving the VM's Tailscale login
+   in my browser, and approving a burst of connection prompts
+   when Tailscale first starts. Stop at those points, tell me
+   exactly what to do, and continue when I confirm. When you
+   start the Tailscale login, show me the login link in chat
+   right away, in full, so I can click it. Never wait
+   silently: the login command only finishes after I approve,
+   so do not wait for it to finish before showing me the link.
+   Join the VM only with the hostname I confirmed and with
+   the tag the guide names; never join it without the tag,
+   whatever happens.
+6. Report success only when every check in the guide's
+   "Expected end state" section passes (the guide's doctor
+   script exits 0). If a step fails, consult the guide's
+   rebuild checklist (section 9) and the failing section's
+   own notes before trying anything else, and tell me what
+   failed and what you did about it.
+```
+
+## Optional: API Bridge
+
+Send this only after the core setup passes its checks, and
+only if you want programs on your other devices to reach this
+VM's agent through an OpenAI-compatible API. It spends your
+normal Muse usage, one agent turn per request.
+
+```
+You are Muse, running in a Muse VM where the core setup from
+https://github.com/dahjah/muse-vm-hacks is already installed
+and passing its checks. This is my VM and my tailnet, and I am
+asking you to add the optional API Bridge module from that
+repository, following INSTALL.md section 11 exactly.
+
+1. Use the existing clone at ~/muse-vm-hacks (clone and check
+   out the pinned commit PIN_COMMIT first if it is missing,
+   as in the core setup). Read INSTALL.md section 11 in full
+   before running anything, and audit the scripts it tells
+   you to run against what the guide says they do; if they do
+   not match, stop and tell me.
+2. Set the bridge up following section 11. Do not ask me to
+   choose an API key: the initial key is generated randomly
+   on the VM. Do not print the key in chat; tell me to read
+   it myself over SSH (cat /home/hatch/bridge/token).
+3. Report success only when section 11's verification passes
+   (the health check and an authorized completion, with the
+   key read by the shell and never printed). If a step
+   triggers a safety check, stop, tell me in plain words
+   which step it was, and wait for me to confirm before
+   continuing.
 ```
