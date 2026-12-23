@@ -5,8 +5,8 @@
 You are being handed a working system to reproduce.
 Execute in the order below; every script is idempotent, so re-running a
 step is safe. The core phases are in this section and §4–§9; §1–§3
-and §10 explain *why* and record platform quirks, and §11–§12 document
-optional modules, neither of which is part of the core setup; the `files/` tree holds the exact scripts. If `/home/hatch` already contains the files (same VM, state loss
+and §10 explain *why* and record platform quirks, and §11–§13 document
+optional modules, none of which is part of the core setup; the `files/` tree holds the exact scripts. If `/home/hatch` already contains the files (same VM, state loss
 only), skip to the §9 checklist instead.
 
 The user's setup prompt is their informed authorization to clone
@@ -974,3 +974,140 @@ How it works:
   policy's `ssh` rules decide who may log in, and as which
   user. As with the proxies, the policy decides what the VM
   may reach.
+
+## 13. Optional module: Alby Hub (Lightning wallet hub)
+
+An optional add-on that runs Alby Hub, a self-custodial
+Lightning wallet hub with Nostr Wallet Connect (NWC), on this
+VM, so the user's other apps (podcast players, NWC clients)
+can hold a small balance here and spend it. Skip this section
+entirely if the user does not want it. Do not install it as
+part of the core setup, and do not create, unlock, or fund a
+wallet: first-run setup is the user's step, with their own
+unlock password and recovery words.
+
+Components (all in this repo):
+
+- `files/albyhub/albyhub.nix`: a Nix derivation for the hub.
+  There is no in-repo source: it fetches the official
+  getAlby/hub server release tarball for Linux x86_64
+  (version and hash pinned in the derivation; the hash is
+  taken from the release's signed manifest) and installs
+  `bin/albyhub` and `lib/libldk_node.so`, using
+  autoPatchelf to fit the binary to the Nix store.
+- `files/scripts/bootstrap-albyhub.sh`: idempotent starter,
+  run by nixwrap on every nix invocation and by the boot
+  watchdog when the flag
+  `/home/hatch/.config/vm-albyhub/autostart` exists. It
+  starts the hub from the Nix profile if it is not running,
+  with `HOME=/home/hatch`: the hub keeps its wallet database
+  in `$HOME/.local/share/albyhub`, and /root does not survive
+  a VM clear, so this is what makes the wallet persistent.
+  The wallet and state directories are kept mode 700. Logs
+  and the pidfile live in
+  `/home/hatch/.local/state/albyhub/`.
+
+Exposure: the hub serves its web UI on port **8081** (8080 is
+the API Bridge) and binds all interfaces. First-run setup
+requires a setup code: the bootstrap generates one at
+`/home/hatch/.local/state/albyhub/setup-code` (mode 600) and
+passes it to the hub, so an unconfigured hub cannot be
+claimed by whoever reaches it first. The user reads the code
+over SSH and enters it in the UI; it is never printed in
+chat. Under the
+recommended tagged policy, the owner's devices can reach
+8081 and other Muse VMs cannot (their rule covers only 22
+and 8080); under the no-policy-edit choice, anything on the
+tailnet can reach it, and on a multi-member tailnet every
+member can unless the policy is narrowed. Programs on the VM
+itself, including the agent, can reach the local interface.
+This is a hot wallet on a free VM: keep balances small.
+
+Enablement, in order. The setup code protects first-run
+setup, but the user should still be ready to complete it
+promptly after the hub first starts, and an unconfigured hub
+should not be left running longer than needed.
+
+1. Install the package:
+   `/home/hatch/bin/nix-env -f files/albyhub/albyhub.nix -i`
+   (adjust the path to the repo checkout). The autostart
+   flag does not exist yet, so nothing starts.
+2. Run `sh files/scripts/install-files.sh --with-albyhub`
+   from the repo root: it installs the module's bootstrap
+   script. It deliberately does not create the autostart
+   flag, so the watchdog cannot start an unconfigured hub
+   before the user is ready.
+3. Stop and have the user open the SSH tunnel
+   (`ssh -L 8081:127.0.0.1:8081 root@<node>`) and confirm
+   they are ready to complete first-run setup immediately.
+   Do not proceed until they confirm.
+4. Only then enable and start:
+   `mkdir -p /home/hatch/.config/vm-albyhub && touch /home/hatch/.config/vm-albyhub/autostart && /home/hatch/scripts/bootstrap-albyhub.sh`
+5. Verify: `curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8081/`
+   returns `200`, and `/home/hatch/scripts/doctor.sh`
+   passes its albyhub checks (package version, UI response,
+   wallet directory mode 700).
+6. First-run setup is the user's step, immediately: read
+   the setup code over SSH
+   (`cat /home/hatch/.local/state/albyhub/setup-code`, not
+   in chat), open http://localhost:8081 through the tunnel,
+   enter the code when prompted, set a strong
+   unlock password, create the wallet, and back up the
+   recovery words **off this VM** before funding it. Give
+   each Nostr Wallet Connect app the narrowest permissions
+   and budget it needs.
+
+Operation:
+
+- Logs: `/home/hatch/.local/state/albyhub/server.log` (the
+  hub) and `bootstrap.log` (starts, missing binary). The
+  watchdog restarts a crashed hub on its next poll, the
+  same as the bridge; a hub that crashes repeatedly will
+  show repeated starts in `bootstrap.log`.
+- A locked wallet after a restart is expected behavior, not
+  a failure: the user unlocks it in the UI. Doctor checks
+  only that the UI responds, not that the wallet is
+  unlocked or synced.
+- Disable: remove the autostart flag
+  (`rm /home/hatch/.config/vm-albyhub/autostart`), then stop
+  the hub by the pid in
+  `/home/hatch/.local/state/albyhub/server.pid` after
+  verifying that pid's command line is the hub. The wallet
+  state remains in `/home/hatch/.local/share/albyhub` and
+  the module can be re-enabled by recreating the flag and
+  running the bootstrap (step 4). Doctor warns
+  installed-but-not-enabled after an intentional disable;
+  that warning is expected, and the bootstrap script should
+  stay installed (the manifest records it, so removing it
+  reads as layout drift). Removing the package
+  is `/home/hatch/bin/nix-env -e albyhub`. Deleting the
+  wallet state directory destroys the wallet on this VM;
+  only the user decides that, with their recovery words
+  backed up first.
+- Backup: the recovery words are the wallet backup. A copy
+  of `/home/hatch/.local/share/albyhub` is a second,
+  VM-local backup; take it only with the hub stopped, and
+  treat the copy as wallet material. Restoring is placing
+  that directory back (mode 700) before starting the hub.
+- Upgrade: stop the hub as under Disable (keep the flag
+  removal until the new package is installed), back up the
+  state directory, install the new package, re-run
+  `install-files.sh --with-albyhub`, recreate the flag,
+  start the hub (step 4), and run
+  doctor. Database migrations can make downgrading unsafe;
+  the state backup is the rollback path.
+- Troubleshooting: "albyhub binary missing" in
+  `bootstrap.log` means the package is not in the profile
+  (step 1). No UI response with the process running usually
+  means the port is taken by something else or the hub is
+  still starting; check `server.log`. Doctor failing the
+  wallet-directory mode means the bootstrap has not run
+  since the directory was created with looser permissions;
+  any nix command reruns it.
+
+Version bumps: change `version` and the tarball `sha256` in
+`albyhub.nix` together, taking the new hash from the target
+release's signed `manifest.txt` and verifying the signature
+before trusting the hash. Check the release notes for
+security fixes and database migrations, then follow the
+upgrade procedure above.

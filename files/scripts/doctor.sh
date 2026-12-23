@@ -22,6 +22,7 @@ warn() { printf 'WARN  %s: %s\n' "$1" "$2"; WARNS=$((WARNS + 1)); }
 fail() { printf 'FAIL  %s: %s\n' "$1" "$2"; FAILS=$((FAILS + 1)); }
 BRIDGE_FLAG=/home/hatch/.config/vm-api-bridge/autostart
 OUTBOUND_FLAG=/home/hatch/.config/vm-tailscale/outbound
+ALBYHUB_FLAG=/home/hatch/.config/vm-albyhub/autostart
 
 run_checks() {
   FAILS=0
@@ -31,6 +32,7 @@ run_checks() {
     extra=""
     [ -f "$BRIDGE_FLAG" ] && extra="$extra --with-bridge"
     [ -f "$OUTBOUND_FLAG" ] && extra="$extra --with-tailnet-outbound"
+    [ -f "$ALBYHUB_FLAG" ] && extra="$extra --with-albyhub"
     if /home/hatch/scripts/install-files.sh --check $extra >/dev/null 2>&1; then
       pass "layout (installed files match the install manifest)"
     else
@@ -69,6 +71,14 @@ run_checks() {
       pass "profile (api-bridge installed)"
     else
       fail "profile" "api-bridge flag set but package missing (INSTALL.md section 11)"
+    fi
+  fi
+  if [ -f "$ALBYHUB_FLAG" ]; then
+    ALBY_PKG=$(printf '%s\n' "$Q" | grep '^albyhub-' | head -1)
+    if [ -n "$ALBY_PKG" ]; then
+      pass "profile ($ALBY_PKG installed)"
+    else
+      fail "profile" "albyhub flag set but package missing (INSTALL.md section 13)"
     fi
   fi
   # Tailscale daemon state, reported in parts: state, health,
@@ -153,6 +163,31 @@ for h in d.get("Health") or []: print("HEALTH", h)
     else
       fail "bridge" "no health response on 127.0.0.1:8080 (INSTALL.md section 11)"
     fi
+  fi
+  # Alby Hub, when the module is enabled.
+  if [ -f "$ALBYHUB_FLAG" ]; then
+    if curl -fs --max-time 5 http://127.0.0.1:8081/ >/dev/null 2>&1; then
+      pass "albyhub (UI responding on 8081)"
+    else
+      fail "albyhub" "no response on 127.0.0.1:8081 (INSTALL.md section 13)"
+    fi
+    # The wallet database lives here; group/world access to it
+    # is a finding, not a hard failure: the bootstrap tightens
+    # the mode to 700 on its next run.
+    if [ -s /home/hatch/.local/state/albyhub/setup-code ] && \
+       [ "$(stat -c %a /home/hatch/.local/state/albyhub/setup-code 2>/dev/null)" = 600 ]; then
+      pass "albyhub setup code (present, mode 600)"
+    else
+      warn "albyhub setup code" "missing or not mode 600; any nix command reruns the bootstrap, which generates/tightens it (INSTALL.md section 13)"
+    fi
+    ALBY_MODE=$(stat -c %a /home/hatch/.local/share/albyhub 2>/dev/null || echo missing)
+    if [ "$ALBY_MODE" = 700 ]; then
+      pass "albyhub state (wallet directory mode 700)"
+    else
+      warn "albyhub state" "wallet directory mode is $ALBY_MODE, expected 700; any nix command reruns the bootstrap, which tightens it (INSTALL.md section 13)"
+    fi
+  elif [ -x /home/hatch/scripts/bootstrap-albyhub.sh ]; then
+    warn "albyhub" "module installed but not enabled (no autostart flag); finish INSTALL.md section 13 or remove the bootstrap script"
   fi
 }
 

@@ -55,6 +55,12 @@ fi
 if [ -f /home/hatch/.config/vm-api-bridge/autostart ]; then
   /home/hatch/scripts/bootstrap-api-bridge.sh >/dev/null 2>&1 || true
 fi
+
+# Same opt-in pattern for Alby Hub (module: albyhub):
+# keep the hub server running; no-op when already up.
+if [ -f /home/hatch/.config/vm-albyhub/autostart ]; then
+  /home/hatch/scripts/bootstrap-albyhub.sh >/dev/null 2>&1 || true
+fi
 # BEGIN local-only
 # END local-only
 export PATH="/root/.nix-profile/bin:$PATH"
