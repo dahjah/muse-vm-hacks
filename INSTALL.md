@@ -294,6 +294,12 @@ or lay down any scripts; on a fresh instance follow §0 Phase B/C for those.
   the same `nix --version` recovery, which restarts it through the
   bootstraps. A healthy poll is a file test plus one process lookup
   per enabled service.
+- Upgrading the hook script on a VM whose daemons were started by
+  an older recovery: those daemons may still hold the recovery
+  lock (inherited file descriptor), and polls report "recovery
+  already in progress" until they restart. Restart the bridge
+  server and tailscaled once after updating; daemons started by
+  the current script do not inherit the lock.
 - Failure behavior: a recovery counts as failed when the nix wrapper
   fails or an enabled service is still not running afterwards. The
   failure is counted and logged to the hook log
