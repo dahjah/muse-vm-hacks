@@ -1076,10 +1076,10 @@ Operation:
   state remains in `/home/hatch/.local/share/albyhub` and
   the module can be re-enabled by recreating the flag and
   running the bootstrap (step 4). Doctor warns
-  installed-but-not-enabled while the bootstrap script
-  remains; remove `/home/hatch/scripts/bootstrap-albyhub.sh`
-  for a clean doctor after an intentional disable.
-  Removing the package
+  installed-but-not-enabled after an intentional disable;
+  that warning is expected, and the bootstrap script should
+  stay installed (the manifest records it, so removing it
+  reads as layout drift). Removing the package
   is `/home/hatch/bin/nix-env -e albyhub`. Deleting the
   wallet state directory destroys the wallet on this VM;
   only the user decides that, with their recovery words
