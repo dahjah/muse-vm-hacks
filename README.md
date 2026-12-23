@@ -9,45 +9,371 @@ Give your Muse VM three things it doesn't ship with:
 2. **Full Tailscale with SSH support**: the built-in Tailscale is
    a minimal client that cannot accept inbound connections. This
    installs the full upstream `tailscaled`, allowing SSH access
-   to the VM from other devices on the same tailnet. An optional
-   ACL policy (recommended) can additionally restrict the VM to
-   receive-only operation.
+   to the VM from other devices on the same tailnet. The VM joins
+   under a tag, so your tailnet policy decides what it can do.
+   The recommended policy lets your devices reach it and Muse
+   VMs reach each other, and nothing else on the tailnet. If
+   you would rather the VM reach your tailnet, that is your
+   choice to make in the same policy (step 1).
 3. **An OpenAI-compatible API endpoint** (optional): the API
    Bridge module exposes this VM's Muse agent over an
    OpenAI-compatible chat completions API on the tailnet, so
    programs and agents on your other devices can send requests
-   to it. The agent asks during installation whether you want
-   it configured.
+   to it. It is set up separately, after the core setup passes
+   its checks, only if you ask for it.
 
 ## Quick start
 
-Installation is performed by a Muse agent, not manually:
+Five steps take a bare Muse VM to SSH access over Tailscale. A sixth,
+optional step puts an OpenAI-compatible API in front of the VM's
+agent. Muse does the work on the VM; you do these steps.
+Installation is performed by a Muse agent, not manually.
 
-1. Copy the prompt block from [SYSTEM_PROMPT.md](SYSTEM_PROMPT.md)
-   and send it to Muse in chat.
-2. Muse clones this repository and follows [INSTALL.md](INSTALL.md).
-3. The process pauses at three points for user action:
-   - **Permissions settings.** In the Muse app or web UI, under
-     Settings > Permissions, enable **Other TCP connections** and
-     **External DNS lookups** (Direct network protocols, each is a
-     toggle). The remaining protocol toggles are not needed for
-     this setup.
-   - **Tailscale login approval.** Open the login link provided by
-     Muse and approve the VM in a browser. Muse will also offer
-     the optional ACL policy described under Security below;
-     applying it is a short procedure in the Tailscale admin
-     console, separate from the login approval.
-   - **Connection prompt approvals.** On first start, Tailscale
-     contacts its relay servers worldwide to select the fastest one.
-     Each new address generates an approval prompt. The set is
-     finite; once approved, the prompts stop.
-4. Once the core setup passes its checks, Muse asks whether you
-   also want the optional OpenAI-compatible API bridge
-   (INSTALL.md section 11) configured, and sets it up if you
-   say yes.
+You need a Muse VM you can chat with, and Tailscale signed in on the
+computer you will connect from.
+
+### Step 1. Decide what the VM may reach, and save the policy
+
+Two choices:
+
+- **Recommended: tagged and restricted.** Save the policy
+  described under [Security](#security) below, in the
+  Tailscale admin console under **Access controls**, before
+  the VM joins. Your computers can reach the VM, Muse VMs
+  can reach each other, and the VM can reach nothing else on
+  your tailnet. Note what VM-to-VM reach means: any Muse VM
+  can SSH as root into every other Muse VM and reach their
+  bridges, so the VMs are root-equivalent to each other; one
+  compromised VM compromises the rest. Tailscale runs the
+  policy's `tests` on every save, refusing edits that break
+  the tested properties. More VMs later join with the same tag and
+  inherit the same choice.
+- **No policy edit: untagged.** Skip this step entirely. The
+  VM joins under your own identity, like another of your
+  computers: it can reach everything your devices can, SSH
+  works under the default policy, and nothing needs saving.
+  The tradeoffs: the VM acts as you on the tailnet, and
+  untagged nodes are subject to key expiry where tagged ones
+  are not. Switching to the recommended choice later means
+  saving the policy and rejoining the VM with the tag.
+
+There is no middle option: a tagged VM needs the tag defined
+in the policy and an SSH rule for it, so tagging without the
+policy edit still means editing the policy.
+
+### Step 2. Turn on two Muse settings
+
+This screen is only in the Muse web app (in a browser on a computer)
+and the desktop app. The iPhone and Android apps do not have it.
+
+1. Open Settings from the menu icon at the bottom of the left rail.
+2. Go to **Permissions > Manage permissions > Direct network
+   protocols**.
+3. Turn on these two toggles:
+   - **Other TCP connections**
+   - **External DNS lookups**
+
+   Off refuses the protocol outright. On lets Muse ask your
+   approval per connection (step 4's prompts); External DNS
+   lookups is a standing permission with no per-lookup prompt.
+
+### Step 3. Send the setup prompt to Muse
+
+1. Open [SYSTEM_PROMPT.md](SYSTEM_PROMPT.md) and copy the core
+   setup block.
+2. Send the block to Muse in chat. Nothing in it needs editing.
+   Muse clones this repository and follows [INSTALL.md](INSTALL.md).
+
+### Step 4. Answer Muse as it asks
+
+Muse stops and waits for you at these points. One more pause
+is possible at any point: Muse may run a safety check on
+executing code cloned from this repository and ask whether
+that is really intended. It is expected, not a failure: the
+setup prompt you pasted already states your authorization,
+and if Muse still asks, confirm and it continues. Muse
+should stop for good only if its audit finds the scripts do
+not match the guide.
+
+1. It proposes a hostname for the VM on your tailnet, `muse-vm`
+   by default. Keep it or give another, then confirm. Muse saves
+   it on the VM and uses it from then on.
+2. It asks whether the policy is saved. Say yes (either choice
+   from step 1 counts).
+3. It gives you a login link. Open it and approve the VM.
+4. A burst of "wants to connect" prompts appears. Approve them. The
+   set is finite, and the prompts stop.
+   [Fewer connection prompts](#fewer-connection-prompts-optional)
+   below makes the set smaller.
+
+Muse tells you when the setup has passed its checks.
+
+### Step 5. Log in
+
+From your computer:
+
+```bash
+ssh root@muse-vm
+```
+
+If you chose another hostname in step 4, use it here and in step 6
+in place of `muse-vm`. If the name does not resolve, run
+`tailscale status` and use the VM's `100.x.y.z` address instead.
 
 After installation, the setup is self-maintaining: reboots and VM
 replacements recover automatically.
+
+### Step 6 (optional). Use the VM's agent as an API
+
+The API Bridge is separate from the core setup. When you want it,
+send Muse the second prompt block in
+[SYSTEM_PROMPT.md](SYSTEM_PROMPT.md). Muse sets the bridge up and
+generates a random initial key on the VM; there is no shared or
+documented default key. Read the initial key yourself over SSH —
+Muse will not print it in chat:
+
+```bash
+ssh root@muse-vm cat /home/hatch/bridge/token
+```
+
+Run everything below from your own computer.
+
+**1. Check that the bridge answers.** No key is needed for this:
+
+```bash
+curl http://muse-vm:8080/health
+```
+
+It prints `{"status": "ok"}`.
+
+**2. Send a real request with the key.** Put the initial key you
+read above in place of the placeholder:
+
+```bash
+export MUSE_KEY='<initial key>'
+```
+
+```bash
+curl http://muse-vm:8080/v1/chat/completions \
+  -H "Authorization: Bearer $MUSE_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"model": "muse", "messages": [{"role": "user", "content": "Say hello."}]}'
+```
+
+A reply takes several seconds. HTTP 401 means the key is missing or
+wrong.
+
+**3. (Optional) Give a device its own key**, to tell it apart in the
+VM's log or to cut it off on its own. `add` prints the new key once;
+copy it then. The `ssh` command runs on the VM; the
+`HOME=/home/hatch` in front of `bridge-key` is needed because an SSH
+login's home directory is `/root`, not the bridge's:
+
+```bash
+ssh root@muse-vm HOME=/home/hatch /home/hatch/bridge/bin/bridge-key add laptop
+```
+
+To cut a device off, `revoke` its name. To accept only such keys,
+revoke `initial` as well:
+
+```bash
+ssh root@muse-vm HOME=/home/hatch /home/hatch/bridge/bin/bridge-key revoke initial
+```
+
+Use these settings in any program that takes an OpenAI-compatible
+API:
+
+| Setting | Value |
+|---|---|
+| Base URL | `http://muse-vm:8080/v1` |
+| API key | The initial key, or a per-device key you added |
+| Model | `muse` |
+
+Good to know:
+
+- Every request is a full Muse agent turn. It takes several seconds
+  at least, requests are served one at a time, and each one spends
+  your normal Muse usage.
+- A key is as powerful as chat access to the agent: the agent follows
+  the instructions in a request and can run commands on the VM.
+  Anyone with the key can do that, so treat keys as passwords and
+  never put a real one in a file you share.
+- Calling the VM's own tailnet address from inside the VM gets an
+  empty reply. Use the bridge from your other devices.
+- Limits, key management, and upgrades are in
+  [INSTALL.md](INSTALL.md) section 11; the security considerations
+  are under [Optional module: API Bridge](#optional-module-api-bridge)
+  below. A Postman collection for
+  testing from a tailnet device is in
+  `postman/muse-bridge.postman_collection.json`; set its
+  `baseUrl` and `bridge_token` variables first, and do not share
+  the file with a real key in it.
+
+## Operating the VM
+
+### More VMs
+
+The saved policy already covers every VM that carries `tag:muse`,
+so step 1 is not repeated. For each new VM:
+
+1. In that VM's Muse web app, check the two settings from step 2
+   and turn them on if they are off.
+2. Send the setup prompt as in step 3.
+3. When Muse proposes a hostname, give one no other VM uses, for
+   example `muse-vm-2`. When it asks whether the policy is saved,
+   say it already is. Then approve the login link and the
+   connection prompts as in step 4.
+4. Log in with `ssh root@muse-vm-2`.
+
+Each VM has its own API Bridge, if you add one: its own base URL
+(`http://muse-vm-2:8080/v1`) and its own randomly generated keys.
+In the commands of step 6, replace `muse-vm` with the VM's
+hostname.
+
+With the recommended policy from step 1, the VMs can reach each
+other (SSH and the API Bridge) and none of your devices. Programs
+on a VM still need the optional outbound module to use that
+access, covered in [INSTALL.md](INSTALL.md) section 12; it is
+not part of this quick start.
+
+### Fewer connection prompts (optional)
+
+A Muse VM reaches the rest of your tailnet only through Tailscale's
+relay servers, because UDP does not pass the VM's gateway. Muse asks
+you once for each relay server address, and by default the VM uses
+relays in every region of Tailscale's relay map, worldwide. Keep only
+the regions near you, and the VMs use those alone.
+
+1. On your computer, run:
+
+   ```bash
+   tailscale netcheck
+   ```
+
+   Under `DERP latency` it lists each relay region by its code, with
+   its latency. Note the three codes with the lowest numbers, for
+   example `sea`, `lax`, and `den`.
+
+2. Print the regions to leave out. Put your three codes at the end,
+   separated by commas:
+
+   ```bash
+   curl -s https://controlplane.tailscale.com/derpmap/default | python3 -c 'import json, sys; keep = sys.argv[1].split(","); regions = json.load(sys.stdin)["Regions"]; print("\n".join(f"\"{k}\": null," for k, r in sorted(regions.items(), key=lambda x: int(x[0])) if r["RegionCode"] not in keep))' sea,lax,den
+   ```
+
+   It prints one line per region, such as `"1": null,`.
+
+3. In the Tailscale admin console, open **Access controls**. Add this
+   at the top level of the policy, next to `"grants"`, with the lines
+   from step 2 in place of the comment:
+
+   ```jsonc
+     // Relays: keep only the regions near me
+     "derpMap": {
+   		"Regions": {
+         // the lines from step 2
+       },
+     },
+   ```
+
+   A region set to `null` is one your devices do not use
+   ([Tailscale's documentation](https://tailscale.com/kb/1118/custom-derp-servers)).
+
+4. Save. Run `tailscale netcheck` again: it now lists only the
+   regions you kept. The VMs take the change without a restart.
+
+Good to know:
+
+- The setting applies to every device on your tailnet, not only the
+  VMs. Your computers mostly reach each other directly and use a
+  relay only when they cannot. A computer far from the kept regions,
+  on a trip for example, relays through them and is slower.
+- If all the kept regions are down, the VMs cannot be reached until
+  you add regions back. Keeping three gives a backup.
+- Tailscale adds regions from time to time, and a new one is not in
+  your list, so the VMs may use it. Run step 2 again and add the new
+  lines.
+- To undo, delete the `derpMap` block and save.
+
+### Rename a VM
+
+Either way works:
+
+- **In the Tailscale admin console:** under **Machines**, open the
+  menu to the right of the VM, choose **Edit machine name**, enter
+  the new name, uncheck **Auto-generate from OS hostname**, and save.
+  Then save the new name on the VM too, so that a rejoin uses it:
+
+  ```bash
+  ssh root@<new-name> "mkdir -p /home/hatch/.config/vm-tailscale && echo <new-name> > /home/hatch/.config/vm-tailscale/hostname"
+  ```
+
+- **On the VM**, from your own computer. This renames the VM and
+  saves the new name in one step:
+
+  ```bash
+  ssh root@muse-vm "/home/hatch/bin/tailscale set --hostname=<new-name> && mkdir -p /home/hatch/.config/vm-tailscale && echo <new-name> > /home/hatch/.config/vm-tailscale/hostname"
+  ```
+
+Afterwards, use the new name everywhere: `ssh root@<new-name>` and
+`http://<new-name>:8080/v1`. The bridge keys stay the same. The first
+SSH login under the new name asks again whether to trust the VM's
+host key; that is expected.
+
+### Remove a VM
+
+Delete it under **Machines** in the Tailscale admin console. Its
+access ends at once.
+
+### If something is wrong
+
+Run the health check on the VM, from your own computer. It names
+the part that is not right:
+
+```bash
+ssh root@muse-vm /home/hatch/scripts/doctor.sh
+```
+
+`ssh root@muse-vm /home/hatch/scripts/doctor.sh --fix` attempts
+the repairs. The rebuild checklist is
+[INSTALL.md](INSTALL.md) section 9.
+
+Common snags, from real installs:
+
+- **`requested tags [tag:muse] are invalid or not permitted`**
+  (in `up.log`, or "Authorization failed" in the browser). The
+  tag is not defined in the policy of the tailnet being
+  joined. Define it first (recommended policy, Security
+  below), then regenerate the login link; do not reuse the
+  failed one. The owner list may be empty (`"tag:muse": []`
+  sufficed for an admin-approved join); defining the tag is
+  what unblocks the join.
+- **SSH health warning in `tailscale status`, doctor WARN
+  "awaiting a source peer".** On the first node in an empty
+  tailnet this is expected until one of your own devices
+  joins the tailnet, even with a correct policy. It is not a
+  policy error; do not edit ACLs for it. Doctor exit 2 means
+  ready-but-pending (this, or a pre-choice install recording
+  its policy choice); exit 1 is a real failure.
+
+- **The login link is slow to appear, or early requests to the
+  Tailscale control plane time out.** Approval prompts may not
+  have settled yet. Wait; do not run `tailscale up` again.
+- **`address already in use` when starting the daemon by hand.**
+  It is already running, usually started by the boot recovery.
+  Harmless.
+- **Bridge requests return 401.** The key is missing or wrong.
+  List the key names with
+  `ssh root@muse-vm HOME=/home/hatch /home/hatch/bridge/bin/bridge-key list`
+  and re-read the initial key over SSH if needed (step 6).
+- **A bridge request takes minutes, or returns 504.** Each
+  request is a full agent turn and they are served one at a
+  time; the server waits up to 600 seconds. A 504 means the
+  turn outlasted that, not that the bridge is down — check
+  `/health`.
+- **Killing processes by pattern kills your own SSH session.**
+  A pattern like `pkill -f tailscale` can match the command
+  line of the shell running it. Kill by exact PID.
 
 ## How it works
 
@@ -73,6 +399,12 @@ place before recreating it, so a partial failure is simply
 retried on the next poll and repeated boots converge to the same
 state.
 
+The same poll is a watchdog between reboots: if the Tailscale
+daemon or the API Bridge server is enabled and its process is gone,
+the poll runs the recovery again, which restarts it. Failed
+recoveries are counted, logged, and retried on the next poll; the
+hook never wakes the agent.
+
 ### Tailscale
 
 The platform's built-in Tailscale is a minimal client that cannot
@@ -81,6 +413,14 @@ accept inbound connections. This setup installs the full upstream
 because the VM's gateway passes no UDP and relay-over-HTTPS is the
 available data path. Daemon state is stored in the home directory,
 so the node remains registered across reboots without re-login.
+
+Userspace mode adds no network interface, and under the
+recommended policy the VM can initiate only to other Muse
+VMs (SSH and bridge ports). An optional module
+(INSTALL.md section 12, off by default) lets the VM's programs
+reach other tailnet devices through `tailscaled`'s local proxies
+and an SSH setting, for tailnets whose policy deliberately allows
+that; what they may reach is still decided by the policy.
 
 ## Repository layout
 
@@ -95,13 +435,15 @@ so the node remains registered across reboots without re-login.
 | `files/nix/ignored-acls.txt` | Single source for the `ignored-acls` list in nix.conf |
 | `files/scripts/install-files.sh` | Phase B installer (records the install manifest; `--check` reports drift) |
 | `files/scripts/doctor.sh` | Layer-by-layer health check (§9) |
-| `files/hooks/nix-boot-trigger.sh` | Boot recovery poll script |
+| `files/hooks/nix-boot-trigger.sh` | Boot recovery and service watchdog poll script |
 | `files/hooks/nix-boot-trigger.json` | Hook registration parameters |
 | `files/scripts/bootstrap-tailscale.sh` | Idempotent `tailscaled` starter |
+| `files/ssh/tailnet.conf` | Optional module (§12): SSH settings that send `ssh` to tailnet hosts through `tailscaled` |
 | `files/tailscale/policy.jsonc` | Tailscale ACL policy for the admin console |
 | `files/api-bridge/` | Optional module: OpenAI-compatible bridge package (server, respond tool, derivation) |
 | `files/scripts/bootstrap-api-bridge.sh` | Idempotent starter for the bridge server |
 | `files/hooks/api-bridge.sh` | Poll script for the bridge job hook |
+| `postman/muse-bridge.postman_collection.json` | Postman collection for testing the bridge from a tailnet device |
 
 ## Optional module: API Bridge
 
@@ -112,76 +454,119 @@ want to point their own programs or agents at Muse over
 Tailscale. It is opt-in and independent of the base setup;
 `INSTALL.md` §11 covers installation and operation.
 
+An API key for the bridge is as powerful as chat access to the
+VM's agent. Each request is a full agent turn: the agent follows
+the instructions in the request and can use everything it can use
+in chat, including running commands on the VM. Text that a client
+program passes along from elsewhere (a web page, a document, an
+email) reaches the agent as part of the request, so instructions
+hidden in such text can be acted on. The initial key is generated
+randomly on the VM; there is no shared or documented default key.
+Give a device its own key to tell it apart or cut it off alone,
+revoke the initial key once you have, and be deliberate about
+which programs you point at the bridge. If you saved the
+recommended policy below, it is what keeps the
+agent, whatever it is told, from reaching your other devices.
+
 ## Security
 
-By default, the VM joins the tailnet under the account owner's
-identity, and the account's existing policy applies unchanged. The
+Under the recommended choice the VM joins the tailnet as
+`tag:muse`, not under the account owner's identity: you approve
+its login, and from then on the tag is its identity and the
+policy below decides what it can do. Under the no-policy-edit
+choice it joins untagged under your identity instead, and this
+section does not apply. The
 Tailscale node key persists in `~/.local/state/tailscale/`; to
 revoke the VM's access permanently, delete the node in the
 Tailscale admin console or delete that state directory.
 
-### Optional: apply the receive-only ACL policy
+### Recommended: the ACL policy
 
-The policy makes the VM a pure SSH target: `tag:muse` appears as
-a source in no rule, so the VM can initiate nothing on the
-tailnet, while the owner's devices retain normal access to it and
-to everything else. The policy includes tests, so a later edit
-that breaks either property causes Tailscale to refuse the save.
+`tag:muse` appears as a source only to `tag:muse` itself: Muse
+VMs can reach each other on two ports, 22 for SSH and 8080 for
+the API Bridge, and nothing else on the tailnet. That makes
+the VMs root-equivalent to each other: any Muse VM,
+including one steered by a prompt injection through its
+bridge, can get root SSH on every other Muse VM. Treat the
+set of Muse VMs as one trust domain. Member devices reach
+every VM and each other on any port, and `autogroup:member`
+in the SSH rule and `tagOwners` means every tailnet member,
+not only the owner, can SSH in as root and apply `tag:muse`
+to a device of their own; on a multi-member tailnet, narrow
+those entries to your own login if that is not intended.
+Tailscale enforces this outside the VM, so nothing running on the
+VM can lift it. The policy includes tests for the properties
+above; a later edit that breaks a tested property causes
+Tailscale to refuse the save. The tests do not cover every
+possible widening.
 
-This policy is a security feature, not a requirement. If it is
-skipped, the VM is a normal tailnet member with full access under
-the account's existing policy. SSH access to the VM works in
-either configuration; the policy only controls what the VM can
-initiate.
+The policy edit comes before the VM joins, because the VM joins
+with `--advertise-tags=tag:muse` and Tailscale refuses a tag the
+policy does not define. The tag itself restricts nothing; it is
+the VM's identity, and the rest of the policy decides its access.
+A VM that joined without the tag is a normal tailnet member
+under the account owner's identity, indistinguishable from the
+owner's own devices; that is the no-policy-edit choice, made
+deliberately. The health check (`doctor.sh`) verifies the node
+matches the recorded choice either way. Everything below is
+for the recommended choice.
 
-To apply it, the user works in the Tailscale admin console,
-under **Access Controls** (the policy editor). Which path to
-take depends on the state of the existing policy. The
-complete example policy is
+Several VMs use the same tag, each with its own hostname. The
+policy is written once: it covers every `tag:muse` device.
+
+To apply it, you work in the Tailscale admin console, under
+**Access Controls** (the policy editor). The complete example
+policy is
 [files/tailscale/policy.jsonc](files/tailscale/policy.jsonc).
 
-**If the existing policy is the untouched Tailscale default**
-(or contains nothing worth keeping), it can be replaced
-wholesale with the contents of that file. Then replace
+**If your policy is the untouched Tailscale default** — verify
+first: the only active rules are the allow-all entry
+(`"src": ["*"]`) and the default SSH check rule
+(`autogroup:member` to `autogroup:self`), with no groups, tags,
+or rules of your own — there is nothing to lose, and you may
+replace it wholesale with the contents of that file, replacing
 `your-own-login@example.com` in its `tests` section with your
-own Tailscale login, and heed the warning about other tags
-below before saving.
+own Tailscale login in both places. If anything else is in
+there, merge instead.
 
-**If the existing policy has rules that matter, merge
-instead.** Merging only adds entries; nothing existing is
-removed or changed, so every device keeps the access it has
-now. Four additions, all taken from the example file:
+**Merging** adds entries and changes one thing: a rule whose
+source is `"*"`. A policy may hold an
+`acls` section, a `grants` section, or both; Tailscale accepts
+both in one file. The steps, all taken from the example file:
 
 1. In `tagOwners`, add the entry
    `"tag:muse": ["autogroup:member"]`.
-2. In `acls`, confirm an accept rule lets members reach the
-   VM. The untouched default already contains exactly this
-   rule, in which case nothing needs adding:
+2. Make sure no rule, in `acls` or in `grants`, has `"*"` as a
+   source. Tailscale's default policy is one such rule (a
+   `grants` entry with `"src": ["*"]`, `"dst": ["*"]`,
+   `"ip": ["*"]` on a new tailnet; older ones have the `acls`
+   form `"src": ["*"]` to `"dst": ["*:*"]`), and `*` means
+   every device, tagged ones included, so with it in place a
+   tagged VM can still reach everything on the tailnet. Change
+   each such `"*"` source to `"autogroup:member"`. Your own
+   devices keep the access they have; other tagged devices do
+   not, see the warning below.
+3. Add this entry to the `acls` array, creating the array if
+   the policy has none (a new tailnet's default has only
+   `grants`):
 
    ```jsonc
    {
        "action": "accept",
-       "src":    ["autogroup:member"],
-       "dst":    ["*:*"],
+       "src":    ["tag:muse"],
+       "dst":    ["tag:muse:22", "tag:muse:8080"],
    },
    ```
 
-   If the policy is more restrictive, append this narrower
-   entry to the `acls` array instead, which grants members
-   access to the VM and nothing else:
-
-   ```jsonc
-   {
-       "action": "accept",
-       "src":    ["autogroup:member"],
-       "dst":    ["tag:muse:*"],
-   },
-   ```
-
-   The property that must hold either way, and the whole
-   mechanism of the policy: `tag:muse` appears as a source
-   in no rule anywhere.
-3. Append this entry to the `ssh` array:
+   It lets Muse VMs reach each other for SSH and the API
+   Bridge, and nothing else. If a member rule already reaches
+   the VM (step 2's transformed default does), your devices
+   reach it through that. On an already restrictive policy
+   with no such rule, also add
+   `{"action": "accept", "src": ["autogroup:member"], "dst": ["tag:muse:*"]}`
+   or the VM and its bridge stay unreachable and the tests
+   in step 5 fail.
+4. Add these entries to the `ssh` array:
 
    ```jsonc
    {
@@ -190,33 +575,72 @@ now. Four additions, all taken from the example file:
        "dst":    ["tag:muse"],
        "users":  ["autogroup:nonroot", "root"],
    },
+   {
+       "action": "accept",
+       "src":    ["tag:muse"],
+       "dst":    ["tag:muse"],
+       "users":  ["autogroup:nonroot", "root"],
+   },
    ```
 
-   The example file's second SSH rule (the `autogroup:self`
+   The example file's third SSH rule (the `autogroup:self`
    check rule) is part of the default policy already; add it
    only if it is missing.
-4. Append the two entries from the file's `tests` array to
-   the policy's `tests` (creating the array if it has none),
+5. Add the two entries from the file's `tests` array to the
+   policy's `tests` (creating the array if it has none),
    replacing `your-own-login@example.com` with your own
-   Tailscale login.
+   Tailscale login. Do not leave the tests out: they prove
+   the tested properties on every save and refuse edits that
+   break them. They are not exhaustive; an edit widening
+   access in an untested way can still save.
 
-Either way, finish with:
+The property that makes this the recommended policy, and the
+whole mechanism: `tag:muse` appears as a source only to
+`tag:muse` itself.
 
-5. Save. Tailscale evaluates the policy's `tests` on save
-   and refuses to save if any check fails.
-6. Tell Muse the policy is saved, ideally before approving
-   the VM's login link. Muse then joins the VM with
-   `--advertise-tags=tag:muse` so the policy applies to it
-   from the start.
+Finish with:
 
-Warning, for the wholesale path only: if the tailnet has
-other tagged devices, a replaced policy leaves their tags as
-a source in no rule, and a tag that appears as a source in
-no rule can initiate nothing, so they are silently locked
-out unless their tags are added to the `src` list of the
-allow-all rule, as the comments in the file describe. Do not
-add `tag:muse` as a source. Merging does not have this
-problem, because it removes nothing.
+1. Save. Tailscale evaluates the policy's `tests` on save
+   and refuses to save if any check fails. A refusal that
+   names `tag:muse` means some rule still lets it out,
+   usually a `"*"` source left from merge step 2.
+2. Tell Muse the policy is saved. Muse then joins the VM with
+   `--advertise-tags=tag:muse`, and you approve its login
+   link.
+
+Warning: a tagged device other than a Muse VM
+(a server, say) can be reached by your devices, but is a source
+in no rule, so after merge step 2 it can initiate nothing. Add each such tag to the
+`autogroup:member` rule's `src` list if it should keep normal
+access. Adding `tag:muse` as a source to anything but
+`tag:muse` is the deliberate opt-out of the restriction; do it
+only for destinations you intend the VM to reach.
+
+## Optional module: outbound tailnet access
+
+Off by default, and not part of the core setup. Userspace mode
+gives programs on the VM no route to the tailnet, so this module
+installs local proxies in `tailscaled` and SSH settings that
+route through it. Under the recommended policy that reaches
+other Muse VMs; reaching anything else also means editing the
+policy to name those destinations, which gives up the
+restriction for exactly those destinations. (If you chose the
+unrestricted policy in step 1, the module is what makes that
+access usable from programs on the VM.)
+INSTALL.md section 12 covers it.
+
+## Translations
+
+The English documents in this repository are the canonical
+version. Community translations are welcome and are maintained
+by their translators, in their own forks or as
+`README.<language>.md` files that
+name the English commit they were translated from. A
+translation may lag the English text; where they differ, the
+English text and the scripts are what the setup actually does.
+Chinese translations exist in the forks by
+[sherman-yang](https://github.com/sherman-yang/muse-vm-hacks)
+and [jeffreyrobeson](https://github.com/jeffreyrobeson/muse-vm-hacks).
 
 ## Requirements
 

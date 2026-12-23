@@ -17,17 +17,19 @@ One file, three commands, dispatched on the name it is called by:
 
 The session's secret and the server's port are read from
 ~/bridge/sessions/<job-id>.session (mode 600, written by the server
-when the job was queued); the secret never leaves this machine.
+when the job was queued); the secret never leaves this machine. It
+is sent to the server in the X-Bridge-Session-Secret header, never
+in a URL.
 """
 import json
 import os
 import sys
 import urllib.request
 import urllib.error
-from urllib.parse import quote
 
 BASE = os.path.expanduser("~/bridge")
 SESSIONS_DIR = os.path.join(BASE, "sessions")
+SECRET_HEADER = "X-Bridge-Session-Secret"
 
 
 def fail(msg, code):
@@ -49,7 +51,7 @@ def load_session(job_id):
 def call(port, method, path, secret, payload=None, timeout=30):
     url = "http://127.0.0.1:%d%s" % (port, path)
     data = None
-    headers = {}
+    headers = {SECRET_HEADER: secret}
     if payload is not None:
         data = json.dumps(payload).encode()
         headers["Content-Type"] = "application/json"
@@ -106,7 +108,7 @@ def main():
                  "malformed; fix the JSON and resend, or send plain "
                  "text for a final answer", 2)
         status, resp = call(port, "POST", base + "/reply", secret,
-                            {"secret": secret, "reply": payload})
+                            {"reply": payload})
         if status == 200:
             print("bridge-reply: delivered (session %s)"
                   % resp.get("session", "closed"))
@@ -120,9 +122,8 @@ def main():
              "is still pending" % status, 5)
 
     if prog == "bridge-next":
-        status, resp = call(port, "GET",
-                            base + "/next?secret=" + quote(secret),
-                            secret, timeout=140)
+        status, resp = call(port, "GET", base + "/next", secret,
+                            timeout=140)
         if status == 200 and resp.get("status") == "request":
             print(json.dumps(resp["request"]))
             return
@@ -136,8 +137,7 @@ def main():
         fail("unexpected server response (HTTP %d)" % status, 5)
 
     if prog == "bridge-close":
-        status, resp = call(port, "POST", base + "/close", secret,
-                            {"secret": secret})
+        status, resp = call(port, "POST", base + "/close", secret)
         if status in (200, 404, 410):
             print("bridge-close: session closed")
             return

@@ -1,14 +1,18 @@
 {
-	// COMPLETE EXAMPLE POLICY, for a tailnet starting from the
-	// default policy or an empty one. If your tailnet already
-	// has a policy with rules you rely on, do NOT paste this
-	// over it: replacing discards your existing rules. Merge
-	// the pieces instead; the README's Security section lists
-	// exactly what to add, and where.
+	// EXAMPLE POLICY (the recommended choice), shown complete so
+	// the pieces are visible together. Paste this over an
+	// existing policy only after verifying that policy is the
+	// untouched Tailscale default (allow-all plus the default SSH
+	// check rule, nothing of your own); otherwise merge the
+	// pieces, per the README's Security section. If you would
+	// rather not edit your policy at all, join the VM untagged
+	// under your own identity instead (README step 1); this
+	// file is only for the tagged, restricted choice.
 	//
-	// tag:muse handling only. Tailscale blocks anything not explicitly
-	// allowed below, and tag:muse is not a source in ANY rule, that
-	// absence is the entire "no outbound" mechanism.
+	// tag:muse is a source only to tag:muse itself: Muse VMs can
+	// reach each other, and nothing else on the tailnet. Tailscale
+	// blocks anything not explicitly allowed, so that absence is
+	// the entire restriction mechanism.
 
 	"tagOwners": {
 		// Any user in the tailnet can apply tag:muse.
@@ -21,13 +25,20 @@
 		// OTHER TAGS: if you have other tagged devices (servers, etc.)
 		// that should keep normal access, add their tags to this rule's
 		// "src" list. A tag that appears as a source in NO rule can
-		// initiate nothing. That is exactly what we want for tag:muse, but it
-		// will silently lock out any other tag you forget to list here.
-		// NEVER add tag:muse as a source here.
+		// initiate nothing; it will silently lock out any other tag
+		// you forget to list here. tag:muse is deliberately not a
+		// source here: its only outbound rule is the next one.
 		{
 			"action": "accept",
 			"src":    ["autogroup:member"],
 			"dst":    ["*:*"],
+		},
+		// Muse VMs reach each other: SSH, and the API Bridge on
+		// 8080 (INSTALL.md section 11). Nothing else on the tailnet.
+		{
+			"action": "accept",
+			"src":    ["tag:muse"],
+			"dst":    ["tag:muse:22", "tag:muse:8080"],
 		},
 	],
 
@@ -37,6 +48,13 @@
 		{
 			"action": "accept",
 			"src":    ["autogroup:member"],
+			"dst":    ["tag:muse"],
+			"users":  ["autogroup:nonroot", "root"],
+		},
+		// Tailscale SSH between Muse VMs.
+		{
+			"action": "accept",
+			"src":    ["tag:muse"],
 			"dst":    ["tag:muse"],
 			"users":  ["autogroup:nonroot", "root"],
 		},
@@ -50,20 +68,19 @@
 	],
 
 	// Tailscale won't save the policy if any of these checks fail.
-	// In the first test, replace the example login with your own.
+	// Replace the example login with your own, in both tests.
 	"tests": [
 		// The owner can reach the Muse VM.
 		{
 			"src":    "your-own-login@example.com",
-			"accept": ["tag:muse:22"],
+			"accept": ["tag:muse:22", "tag:muse:8080"],
 		},
-		// tag:muse can reach nothing.
+		// Muse VMs reach each other, and nothing else: not the
+		// owner's devices.
 		{
-			"src": "tag:muse",
-			"deny": [
-				"tag:muse:22",
-				"100.100.100.100:22",
-			],
+			"src":    "tag:muse",
+			"accept": ["tag:muse:22", "tag:muse:8080"],
+			"deny":   ["your-own-login@example.com:22", "your-own-login@example.com:8080", "your-own-login@example.com:443", "tag:muse:443", "100.100.100.100:22"],
 		},
 	],
 }

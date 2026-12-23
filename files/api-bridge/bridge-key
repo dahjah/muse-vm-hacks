@@ -12,11 +12,14 @@ available).
 Usage:
   bridge-key add <name>            create a key, print it once
   bridge-key list                  show key names and metadata
-  bridge-key revoke <name>         remove a key
+  bridge-key revoke <name>         remove a key; if ~/bridge/token
+                                   holds that key, delete the file
+                                   too, so the key cannot return
   bridge-key import-legacy [name]  import ~/bridge/token as a
                                    named key (default name:
                                    legacy-token)
 """
+import fcntl
 import hashlib
 import json
 import os
@@ -45,8 +48,10 @@ def load():
         return {"keys": []}
     except ValueError:
         die("keys.json is not valid JSON; fix or remove " + KEYS_FILE)
-    if not isinstance(data.get("keys"), list):
-        die("keys.json has no 'keys' list; fix or remove " + KEYS_FILE)
+    if not isinstance(data, dict) or not isinstance(data.get("keys"), list) \
+            or not all(isinstance(e, dict) and "name" in e and "sha256" in e
+                       for e in data["keys"]):
+        die("keys.json is malformed; fix or remove " + KEYS_FILE)
     return data
 
 
@@ -105,9 +110,30 @@ def cmd_revoke(name):
     kept = [e for e in data["keys"] if e["name"] != name]
     if len(kept) == len(data["keys"]):
         die("no key named %r" % name)
+    revoked = {e["sha256"] for e in data["keys"] if e["name"] == name}
     data["keys"] = kept
     save(data)
     print("key %r revoked" % name)
+    # The bootstrap rebuilds a missing keyring from ~/bridge/token. If
+    # that file holds the key just revoked, it must go as well, or the
+    # key would be registered again on the next rebuild.
+    try:
+        with open(TOKEN_FILE) as f:
+            token = f.read().strip()
+    except FileNotFoundError:
+        return
+    except OSError as e:
+        die("key %r is revoked in the keyring, but %s could not be read "
+            "(%s); if it holds this key, delete it by hand"
+            % (name, TOKEN_FILE, e))
+    if token and digest(token) in revoked:
+        try:
+            os.unlink(TOKEN_FILE)
+        except OSError as e:
+            die("key %r is revoked in the keyring, but %s still holds it "
+                "and could not be deleted (%s); delete it by hand"
+                % (name, TOKEN_FILE, e))
+        print("deleted %s (it held the revoked key)" % TOKEN_FILE)
 
 
 def cmd_import_legacy(name):
@@ -129,11 +155,26 @@ def cmd_import_legacy(name):
     print("legacy token imported as key %r" % name)
 
 
+_lock_fd = None
+
+
+def lock():
+    """Serialize add/revoke/import so concurrent edits cannot lose
+    an update or resurrect a revoked key."""
+    global _lock_fd
+    os.makedirs(BASE, exist_ok=True)
+    _lock_fd = os.open(os.path.join(BASE, ".keys.lock"),
+                       os.O_CREAT | os.O_RDWR, 0o600)
+    fcntl.flock(_lock_fd, fcntl.LOCK_EX)
+
+
 def main(argv):
     if len(argv) < 2:
         print(__doc__.strip())
         return 2
     cmd, args = argv[1], argv[2:]
+    if cmd in ("add", "revoke", "import-legacy"):
+        lock()
     if cmd == "add" and len(args) == 1:
         cmd_add(args[0])
     elif cmd == "list" and not args:
