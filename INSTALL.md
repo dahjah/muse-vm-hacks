@@ -32,9 +32,11 @@ scope.
    tag defined and an SSH rule, so tagging still means policy
    edits (verified on a fresh tailnet 2026-12-23: undefined
    tag refused at authorization, tagged node then needed an
-   `ssh` rule). Record the choice before joining:
-   `mkdir -p ~/.config/vm-tailscale && echo tagged|untagged >
-   ~/.config/vm-tailscale/policy-choice`. The doctor verifies
+   `ssh` rule). Record the choice before joining, with
+   exactly one of:
+   `mkdir -p ~/.config/vm-tailscale && echo tagged > ~/.config/vm-tailscale/policy-choice`
+   `mkdir -p ~/.config/vm-tailscale && echo untagged > ~/.config/vm-tailscale/policy-choice`
+   The doctor verifies
    the node matches it. Do not insist on more restriction
    than the user chose. If their account
    already has the policy saved (an earlier VM), it persists
@@ -689,10 +691,15 @@ registration completes; verify only after step 4.
 Re-running this section when an "API Bridge" side chat or
 `api-bridge` hook already exists: reuse both (the chat id and
 hook registration are the state; recreating either orphans
-the other). Repeat steps 1 and 2, then stop the running
-server if one is up (`kill "$(cat
-~/.local/state/api-bridge/server.pid)"`) before steps 5 and
-6: step 1 may have installed a newer package, and the
+the other). Repeat steps 1 and 2, then stop the running server only after verifying the pidfile
+names the bridge server (the pidfile persists across reboots,
+PIDs do not): check
+`tr '\0' ' ' < /proc/$(cat ~/.local/state/api-bridge/server.pid)/cmdline`
+contains `libexec/server.py`, and only then
+`kill "$(cat ~/.local/state/api-bridge/server.pid)"`. If it
+does not match, kill nothing; the bootstrap will sort out a
+stale pidfile on its next run.
+Do this before steps 5 and 6: step 1 may have installed a newer package, and the
 bootstrap will not replace a server already running, so
 verification could pass against the old server while
 `~/bridge/src/` tools are new. Existing keys are kept.
@@ -728,10 +735,14 @@ VM (step 2's bootstrap), and the user reads it over SSH.
 5. Run any
    nix command once to start the server through the bootstrap.
 6. Verify: `curl 127.0.0.1:8080/health` returns `{"status": "ok"}`,
-   and an authorized `POST /v1/chat/completions` (header
-   `Authorization: Bearer $(cat ~/bridge/token)`, so the key is read
-   by the shell and never printed) returns a
-   completion. From another tailnet device, the base URL is
+   and an authorized `POST /v1/chat/completions` returns a
+   completion. On a first install the header is
+   `Authorization: Bearer $(cat ~/bridge/token)`, so the key is
+   read by the shell and never printed. On a re-run where
+   `initial` was already revoked in favour of named keys,
+   `~/bridge/token` is gone by design; verify with a named
+   key the user supplies to the shell environment instead,
+   and do not treat the missing token file as a failure. From another tailnet device, the base URL is
    `http://<hostname or tailnet IP>:8080/v1`, model id `muse`.
    A Postman collection for testing from a tailnet device is in
    `postman/muse-bridge.postman_collection.json`; its
@@ -758,9 +769,15 @@ VM (step 2's bootstrap), and the user reads it over SSH.
 
 Upgrading a VM that already runs the bridge: repeat steps 1 and 2
 (the package holds the server, `~/bridge/src/` holds the tools, and
-the two must be the same version), then stop the running server
-(`kill "$(cat ~/.local/state/api-bridge/server.pid)"`) and run any
-nix command to start the new one.
+the two must be the same version), then stop the running server only after verifying the pidfile
+names the bridge server (the pidfile persists across reboots,
+PIDs do not): check
+`tr '\0' ' ' < /proc/$(cat ~/.local/state/api-bridge/server.pid)/cmdline`
+contains `libexec/server.py`, and only then
+`kill "$(cat ~/.local/state/api-bridge/server.pid)"`. If it
+does not match, kill nothing; the bootstrap will sort out a
+stale pidfile on its next run.
+Then run any nix command to start the new one.
 
 The hook prompt (register it verbatim; it is the standing
 instruction set for every bridge turn):
@@ -828,9 +845,8 @@ hash, its name, and its creation date, never a raw key.
 Anyone holding a key can use the bridge, with the full power
 of chat access to this agent, from any device the Tailscale
 policy lets reach port 8080. Under the example policy those
-are the owner's own devices; a policy that lets other devices
-reach the VM (other Muse VMs, say) gives them the same
-opportunity if a key leaks. Add named keys per device and
+are member devices and other Muse VMs; a key leak to any
+of them gives the same opportunity. Add named keys per device and
 revoke `initial` once you have, so the key that sat in a file
 is no longer valid.
 

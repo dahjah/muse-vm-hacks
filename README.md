@@ -41,9 +41,12 @@ Two choices:
   Tailscale admin console under **Access controls**, before
   the VM joins. Your computers can reach the VM, Muse VMs
   can reach each other, and the VM can reach nothing else on
-  your tailnet. Tailscale runs the policy's `tests` on every
-  save and refuses a later edit that would let the VM reach
-  your devices. More VMs later join with the same tag and
+  your tailnet. Note what VM-to-VM reach means: any Muse VM
+  can SSH as root into every other Muse VM and reach their
+  bridges, so the VMs are root-equivalent to each other; one
+  compromised VM compromises the rest. Tailscale runs the
+  policy's `tests` on every save, refusing edits that break
+  the tested properties. More VMs later join with the same tag and
   inherit the same choice.
 - **No policy edit: untagged.** Skip this step entirely. The
   VM joins under your own identity, like another of your
@@ -411,7 +414,8 @@ available data path. Daemon state is stored in the home directory,
 so the node remains registered across reboots without re-login.
 
 Userspace mode adds no network interface, and under the
-recommended policy the VM initiates nothing on the tailnet. An optional module
+recommended policy the VM can initiate only to other Muse
+VMs (SSH and bridge ports). An optional module
 (INSTALL.md section 12, off by default) lets the VM's programs
 reach other tailnet devices through `tailscaled`'s local proxies
 and an SSH setting, for tailnets whose policy deliberately allows
@@ -479,11 +483,21 @@ Tailscale admin console or delete that state directory.
 
 `tag:muse` appears as a source only to `tag:muse` itself: Muse
 VMs can reach each other on two ports, 22 for SSH and 8080 for
-the API Bridge, and nothing else on the tailnet. The owner's
-devices reach every VM and each other on any port.
+the API Bridge, and nothing else on the tailnet. That makes
+the VMs root-equivalent to each other: any Muse VM,
+including one steered by a prompt injection through its
+bridge, can get root SSH on every other Muse VM. Treat the
+set of Muse VMs as one trust domain. Member devices reach
+every VM and each other on any port, and `autogroup:member`
+in the SSH rule and `tagOwners` means every tailnet member,
+not only the owner, can SSH in as root and apply `tag:muse`
+to a device of their own; on a multi-member tailnet, narrow
+those entries to your own login if that is not intended.
 Tailscale enforces this outside the VM, so nothing running on the
-VM can lift it. The policy includes tests, so a later edit that
-breaks either property causes Tailscale to refuse the save.
+VM can lift it. The policy includes tests for the properties
+above; a later edit that breaks a tested property causes
+Tailscale to refuse the save. The tests do not cover every
+possible widening.
 
 The policy edit comes before the VM joins, because the VM joins
 with `--advertise-tags=tag:muse` and Tailscale refuses a tag the
@@ -544,8 +558,13 @@ both in one file. The steps, all taken from the example file:
    ```
 
    It lets Muse VMs reach each other for SSH and the API
-   Bridge, and nothing else. Your devices already reach the VM
-   through the `autogroup:member` rule from step 2.
+   Bridge, and nothing else. If a member rule already reaches
+   the VM (step 2's transformed default does), your devices
+   reach it through that. On an already restrictive policy
+   with no such rule, also add
+   `{"action": "accept", "src": ["autogroup:member"], "dst": ["tag:muse:*"]}`
+   or the VM and its bridge stay unreachable and the tests
+   in step 5 fail.
 4. Add these entries to the `ssh` array:
 
    ```jsonc
@@ -569,9 +588,10 @@ both in one file. The steps, all taken from the example file:
 5. Add the two entries from the file's `tests` array to the
    policy's `tests` (creating the array if it has none),
    replacing `your-own-login@example.com` with your own
-   Tailscale login. Do not leave the tests out: they are what
-   proves the VM can reach only other Muse VMs, and what stops
-   a later edit from undoing it.
+   Tailscale login. Do not leave the tests out: they prove
+   the tested properties on every save and refuse edits that
+   break them. They are not exhaustive; an edit widening
+   access in an untested way can still save.
 
 The property that makes this the recommended policy, and the
 whole mechanism: `tag:muse` appears as a source only to

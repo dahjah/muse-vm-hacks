@@ -121,14 +121,24 @@ for h in d.get("Health") or []: print("HEALTH", h)
   fi
   # Identity must match the user's recorded choice
   # (~/.config/vm-tailscale/policy-choice: tagged|untagged).
-  # No file means a pre-choice install, which was tagged.
-  CHOICE=$(cat /home/hatch/.config/vm-tailscale/policy-choice 2>/dev/null || echo tagged)
+  # No file means a pre-choice install: infer, warn, never fail.
+  CHOICE=$(cat /home/hatch/.config/vm-tailscale/policy-choice 2>/dev/null || echo missing)
   if printf '%s' "$TS" | python3 -c 'import json,sys; d=json.load(sys.stdin); sys.exit(0 if "tag:muse" in ((d.get("Self") or {}).get("Tags") or []) else 1)' 2>/dev/null; then
     TAGGED=1
   else
     TAGGED=0
   fi
-  if [ "$CHOICE" = untagged ] && [ "$TAGGED" = 0 ]; then
+  if [ "$CHOICE" = missing ]; then
+    # Pre-choice install: infer from actual tag state rather
+    # than assuming tagged; an existing untagged node was a
+    # supported choice on main and must not fail or be pushed
+    # into a rejoin. Warn so the choice gets recorded.
+    if [ "$TAGGED" = 1 ]; then
+      warn "tailscale tag" "node carries tag:muse but no policy-choice recorded; record it: echo tagged > ~/.config/vm-tailscale/policy-choice"
+    else
+      warn "tailscale tag" "node untagged and no policy-choice recorded (pre-choice install); record it: echo untagged > ~/.config/vm-tailscale/policy-choice"
+    fi
+  elif [ "$CHOICE" = untagged ] && [ "$TAGGED" = 0 ]; then
     pass "tailscale (untagged, owner's identity, no policy edit)"
   elif [ "$CHOICE" = tagged ] && [ "$TAGGED" = 1 ]; then
     pass "tailscale (node carries tag:muse)"

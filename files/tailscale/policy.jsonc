@@ -80,7 +80,7 @@
 		{
 			"src":    "tag:muse",
 			"accept": ["tag:muse:22", "tag:muse:8080"],
-			"deny":   ["your-own-login@example.com:22", "your-own-login@example.com:8080", "100.100.100.100:22"],
+			"deny":   ["your-own-login@example.com:22", "your-own-login@example.com:8080", "your-own-login@example.com:443", "tag:muse:443", "100.100.100.100:22"],
 		},
 	],
 }

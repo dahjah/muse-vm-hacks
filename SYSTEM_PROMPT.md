@@ -114,10 +114,14 @@ and passing its checks. This is my VM and my tailnet, and I am
 asking you to add the optional API Bridge module from that
 repository, following INSTALL.md section 11 exactly.
 
-1. Use the existing clone at ~/muse-vm-hacks. If it is missing,
-   clone https://github.com/dahjah/muse-vm-hacks.git into
-   ~/muse-vm-hacks and check out the release tag v1.1.0
-   (git -C ~/muse-vm-hacks checkout --detach v1.1.0). Read INSTALL.md section 11 in full
+1. Use the clone at ~/muse-vm-hacks, pinned to the release
+   tag. If it is missing, clone
+   https://github.com/dahjah/muse-vm-hacks.git into
+   ~/muse-vm-hacks. Either way, fetch tags and check out
+   v1.1.0 (git -C ~/muse-vm-hacks fetch --tags, then
+   git -C ~/muse-vm-hacks checkout --detach v1.1.0). If the
+   working tree is dirty, stop and tell me instead of
+   installing from an unknown state. Read INSTALL.md section 11 in full
    before running anything, and audit the scripts it tells
    you to run against what the guide says they do; if they do
    not match, stop and tell me.
