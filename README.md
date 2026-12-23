@@ -34,7 +34,7 @@ computer you will connect from.
 
 Do this first. The VM joins your tailnet with the tag `tag:muse`, and
 Tailscale refuses a tag that the policy does not define. Save the
-receive-only policy described under "Security" below, in the
+receive-only policy described under [Security](#security) below, in the
 Tailscale admin console under **Access controls**. With that policy
 your computers can reach the VM, and the VM can reach nothing on
 your tailnet; Tailscale runs the policy's `tests` on every save and
@@ -71,7 +71,8 @@ Muse stops and waits for you at four points:
 2. It asks whether the policy is saved. Say yes.
 3. It gives you a login link. Open it and approve the VM.
 4. A burst of "wants to connect" prompts appears. Approve them. The
-   set is finite, and the prompts stop. "Fewer connection prompts"
+   set is finite, and the prompts stop.
+   [Fewer connection prompts](#fewer-connection-prompts-optional)
    below makes the set smaller.
 
 Muse tells you when the setup has passed its checks.
@@ -169,7 +170,9 @@ Good to know:
 - Calling the VM's own tailnet address from inside the VM gets an
   empty reply. Use the bridge from your other devices.
 - Limits, key management, and upgrades are in
-  [INSTALL.md](INSTALL.md) section 11. A Postman collection for
+  [INSTALL.md](INSTALL.md) section 11; the security considerations
+  are under [Optional module: API Bridge](#optional-module-api-bridge)
+  below. A Postman collection for
   testing from a tailnet device is in
   `postman/muse-bridge.postman_collection.json`; set its
   `baseUrl` and `bridge_token` variables first, and do not share
