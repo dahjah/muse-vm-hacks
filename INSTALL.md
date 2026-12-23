@@ -27,7 +27,7 @@ only), skip to the §9 checklist instead.
 4. Approve the burst of per-IP "wants to connect" prompts that follows a
    Tailscale start (the DERP sweep, §7). There is no auto-approve; warn
    them it's coming, once, instead of apologizing per prompt, and
-   mention that "Fewer connection prompts" in QUICKSTART.md makes the
+   mention that "Fewer connection prompts" in README.md makes the
    set smaller.
 
 **The VM's hostname: ask first.** Before Phase B, ask the user which
@@ -433,7 +433,7 @@ rewrites its own log to the newest 2000 lines whenever it passes 5 MB.
   contacts, out of the regions the tailnet's DERP map allows.
   No auto-approve exists. A `derpMap` in the tailnet policy that keeps
   only nearby regions makes the set smaller ("Fewer connection
-  prompts" in QUICKSTART.md). Leaving the *Other UDP traffic* row on Deny
+  prompts" in README.md). Leaving the *Other UDP traffic* row on Deny
   silences the UDP class, which can never succeed here anyway.
 - **Required: the receive-only ACL policy.** The whole
   pattern is one idea: **tag:muse is a source in no rule**, so the VM
