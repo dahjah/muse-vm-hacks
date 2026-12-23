@@ -1075,7 +1075,11 @@ Operation:
   verifying that pid's command line is the hub. The wallet
   state remains in `/home/hatch/.local/share/albyhub` and
   the module can be re-enabled by recreating the flag and
-  running the bootstrap (step 4). Removing the package
+  running the bootstrap (step 4). Doctor warns
+  installed-but-not-enabled while the bootstrap script
+  remains; remove `/home/hatch/scripts/bootstrap-albyhub.sh`
+  for a clean doctor after an intentional disable.
+  Removing the package
   is `/home/hatch/bin/nix-env -e albyhub`. Deleting the
   wallet state directory destroys the wallet on this VM;
   only the user decides that, with their recovery words
