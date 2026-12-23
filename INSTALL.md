@@ -326,10 +326,15 @@ runtime-saved record (mirror at `~/hooks/definitions/nix-boot-trigger.json`):
 }
 ```
 
-Recreate by: writing the script (repo: `files/hooks/nix-boot-trigger.sh`)
-to that path and making it
-executable, registering a hook with the parameters above (it starts
-disabled), dry-running it twice, marker present and services running →
+Recreate by: reading the script (repo: `files/hooks/nix-boot-trigger.sh`),
+then removing the copy `install-files.sh` placed at
+`~/hooks/scripts/nix-boot-trigger.sh` and registering a hook with the
+parameters above and that script content. Registration writes the
+script file itself; if the installed copy is still there, the
+registered script lands at a uniquified path
+(`nix-boot-trigger-2.sh`, identical content) instead of the path in
+the definition above. The hook starts
+disabled; dry-run it twice, marker present and services running →
 `silent`; marker absent → `silent` with a "would run the recovery" log
 line (dry runs change nothing),
 then enabling it and confirming in `~/hooks/logs/nix-boot-trigger.jsonl`
@@ -631,8 +636,11 @@ VM (step 2's bootstrap), and the user reads it over SSH.
 4. Register the hook: id `api-bridge`, script
    `~/hooks/scripts/api-bridge.sh`, poll interval 5 s, timeout 30 s,
    delivery `{surface: "side_chat", to: "<the chat id from step 3>"}`,
-   and the prompt below. Dry-run it (empty queue: silent), then
-   enable it.
+   and the prompt below. Registration writes the script file itself,
+   so first read the copy step 2 installed, then remove it before
+   registering; otherwise the registered script lands at a
+   uniquified path (`api-bridge-2.sh`, identical content). Dry-run
+   it (empty queue: silent), then enable it.
 5. Run any
    nix command once to start the server through the bootstrap.
 6. Verify: `curl 127.0.0.1:8080/health` returns `{"status": "ok"}`,
