@@ -30,9 +30,10 @@ joins my tailnet under a tag, and my tailnet policy decides
 what it may reach. I will tell you my choice: the recommended
 policy saved in my Tailscale admin console (my
 devices can reach it, Muse VMs can reach each other, and it
-can reach nothing else on my tailnet), only the tag
-definition, or no policy edit at all
-under the default policy. The steps that need my approval stay mine: the
+can reach nothing else on my tailnet), or only the tag
+definition, leaving the default policy permissive. The tag
+definition is the minimum; Tailscale refuses an undefined
+tag. The steps that need my approval stay mine: the
 Settings changes, saving that policy, approving the Tailscale
 login, and approving connection prompts. Stop at those points
 and ask; do not work around them, and do not change any other
@@ -73,10 +74,11 @@ you need one of my approval points above.
    Settings the guide requires if I have not already (the
    Direct network protocol switches, in the Muse web app or
    desktop app), deciding the ACL policy before the VM joins
-   (the recommended policy, only the tag
-   definition, or no policy edit at all is my choice; if I
+   (the recommended policy, or only the tag definition
+   leaving the default policy permissive, is my choice; if I
    tell you my choice or that my tailnet already has a policy
-   saved, go on and do not insist on an edit I declined),
+   saved, go on and do not insist on more restriction than I
+   chose),
    approving the VM's Tailscale login
    in my browser, and approving a burst of connection prompts
    when Tailscale first starts. Stop at those points, tell me

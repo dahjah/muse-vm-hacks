@@ -24,15 +24,16 @@ scope.
 2. Decide the ACL policy with the user, **before** the VM joins.
    The node joins with `--advertise-tags=tag:muse`. How restrictive
    the policy is is the user's choice: the recommended §7
-   recommended policy saved in their Tailscale admin console,
-   only the `tagOwners` definition with their other rules
-   unchanged, or no policy edit at all if they want the VM to
-   reach their tailnet under the default policy. Any of these
-   satisfies this step once the user has chosen; do not join the
-   VM without the tag, and do not insist on a policy edit the
-   user declined. If the join then fails because the tag is not
-   defined, stop and report the exact error: the user can define
-   the tag in the admin console and you retry. If their account
+   policy saved in their Tailscale admin console, or only the
+   `tagOwners` definition with their other rules unchanged
+   (the permissive choice: the VM can reach their tailnet
+   under the default policy). The tag definition is the
+   minimum either way: Tailscale refuses authorization for an
+   undefined tag ("requested tags [tag:muse] are invalid or
+   not permitted", verified on a fresh tailnet 2026-12-23), so
+   there is no no-edit path. Do not join the VM without the
+   tag, and do not insist on more restriction than the user
+   chose. If their account
    already has the policy saved (an earlier VM), it persists
    server-side and covers this VM too; don't duplicate it. The
    README's Security section is the user's step-by-step.
