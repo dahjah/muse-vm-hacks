@@ -19,12 +19,12 @@
 let
   pkgs = import <nixpkgs> { };
 in
-pkgs.stdenv.mkDerivation {
+pkgs.stdenv.mkDerivation rec {
   pname = "albyhub";
   version = "1.24.1";
 
   src = pkgs.fetchurl {
-    url = "https://github.com/getAlby/hub/releases/download/v1.24.1/albyhub-Server-Linux-x86_64.tar.bz2";
+    url = "https://github.com/getAlby/hub/releases/download/v${version}/albyhub-Server-Linux-x86_64.tar.bz2";
     sha256 = "15237e7920ea40ff5338ba0af8d5c399aa4ec791943975001c06b5b8f21abc2e";
   };
 
@@ -47,5 +47,11 @@ pkgs.stdenv.mkDerivation {
     runHook postInstall
   '';
 
-  meta.description = "Alby Hub: self-custodial Lightning wallet hub with Nostr Wallet Connect (official release binary)";
+  meta = {
+    description = "Alby Hub: self-custodial Lightning wallet hub with Nostr Wallet Connect (official release binary)";
+    homepage = "https://github.com/getAlby/hub";
+    license = pkgs.lib.licenses.asl20;
+    platforms = [ "x86_64-linux" ];
+    mainProgram = "albyhub";
+  };
 }

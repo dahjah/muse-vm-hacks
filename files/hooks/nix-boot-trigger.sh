@@ -39,6 +39,10 @@ services_down() {
      ! pgrep -f 'libexec/server\.py' >/dev/null 2>&1; then
     down="${down:+$down }api-bridge"
   fi
+  if [ -f /home/hatch/.config/vm-albyhub/autostart ] && \
+     ! pgrep -f '^/root/.nix-profile/bin/albyhu[b]' >/dev/null 2>&1; then
+    down="${down:+$down }albyhub"
+  fi
   printf '%s' "$down"
 }
 

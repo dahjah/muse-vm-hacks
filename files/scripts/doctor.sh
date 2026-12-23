@@ -74,8 +74,9 @@ run_checks() {
     fi
   fi
   if [ -f "$ALBYHUB_FLAG" ]; then
-    if printf '%s\n' "$Q" | grep -q '^albyhub'; then
-      pass "profile (albyhub installed)"
+    ALBY_PKG=$(printf '%s\n' "$Q" | grep '^albyhub-' | head -1)
+    if [ -n "$ALBY_PKG" ]; then
+      pass "profile ($ALBY_PKG installed)"
     else
       fail "profile" "albyhub flag set but package missing (INSTALL.md section 13)"
     fi
@@ -169,6 +170,15 @@ for h in d.get("Health") or []: print("HEALTH", h)
       pass "albyhub (UI responding on 8081)"
     else
       fail "albyhub" "no response on 127.0.0.1:8081 (INSTALL.md section 13)"
+    fi
+    # The wallet database lives here; group/world access to it
+    # is a finding, not a hard failure: the bootstrap tightens
+    # the mode to 700 on its next run.
+    ALBY_MODE=$(stat -c %a /home/hatch/.local/share/albyhub 2>/dev/null || echo missing)
+    if [ "$ALBY_MODE" = 700 ]; then
+      pass "albyhub state (wallet directory mode 700)"
+    else
+      warn "albyhub state" "wallet directory mode is $ALBY_MODE, expected 700; any nix command reruns the bootstrap, which tightens it (INSTALL.md section 13)"
     fi
   fi
 }

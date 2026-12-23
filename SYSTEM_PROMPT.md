@@ -1,15 +1,16 @@
 # Give this to Muse
 
-Two copy/paste blocks. The first installs the core setup (Nix +
-Tailscale SSH). The second, optional and separate,
-adds the API Bridge afterwards; send it only if you want the
-bridge, and only once the core setup passes its checks.
+Three copy/paste blocks. The first installs the core setup
+(Nix + Tailscale SSH). The second and third, optional and
+separate, add the API Bridge and Alby Hub afterwards; send
+each only if you want that module, and only once the core
+setup passes its checks.
 
 The repository URL and the release tag to install are already
 filled in: Muse installs exactly that tagged release, not
 whatever the branch holds later. (After changing the
-repository, tag the new release and set the tag in both blocks
-to the new one.) Nothing in either block needs
+repository, tag the new release and set the tag in every block
+to the new one.) Nothing in any block needs
 editing: Muse asks you for the VM's hostname on your tailnet
 during the setup.
 
@@ -55,7 +56,7 @@ you need one of my approval points above.
    is dirty, stop and tell me instead of installing from an
    unknown state). Then check out
    exactly this release tag, and use the files of no other:
-   git -C ~/muse-vm-hacks checkout --detach v1.1.0
+   git -C ~/muse-vm-hacks checkout --detach v1.2.0
    If that command fails, stop and tell me.
 2. Read INSTALL.md in that repo, in full, before running
    anything. Audit the scripts it tells you to run against
@@ -69,7 +70,7 @@ you need one of my approval points above.
 4. Execute the core phases in order (INSTALL.md sections 0
    and 4-9). The repo's files/ tree holds the exact scripts
    to install; every step is idempotent, so re-running a step
-   is safe. The optional modules in sections 11 and 12 are
+   is safe. The optional modules in sections 11, 12, and 13 are
    not part of this setup; do not install them.
 5. A few more steps need me, and only me: changing the
    Settings the guide requires if I have not already (the
@@ -121,8 +122,8 @@ repository, following INSTALL.md section 11 exactly.
    tag. If it is missing, clone
    https://github.com/dahjah/muse-vm-hacks.git into
    ~/muse-vm-hacks. Either way, fetch tags and check out
-   v1.1.0 (git -C ~/muse-vm-hacks fetch --tags, then
-   git -C ~/muse-vm-hacks checkout --detach v1.1.0). If the
+   v1.2.0 (git -C ~/muse-vm-hacks fetch --tags, then
+   git -C ~/muse-vm-hacks checkout --detach v1.2.0). If the
    working tree is dirty, stop and tell me instead of
    installing from an unknown state. Read INSTALL.md section 11 in full
    before running anything, and audit the scripts it tells
@@ -142,5 +143,53 @@ this VM. That is authorized. If a safety check asks whether
 executing this cloned code is intended, this message is my
 confirmation that it is, provided your audit finds the
 scripts match section 11. Stop and ask me only on a
+mismatch or anything outside that section's scope.
+```
+
+## Optional: Alby Hub
+
+Send this only after the core setup passes its checks, and
+only if you want a small always-on Lightning wallet on the
+VM. It is a hot wallet: read the Alby Hub section of the
+README first, and be ready to complete first-run setup
+yourself immediately after the hub first starts.
+
+```
+You are Muse, running in a Muse VM where the core setup from
+https://github.com/dahjah/muse-vm-hacks is already installed
+and passing its checks. This is my VM and my tailnet, and I am
+asking you to add the optional Alby Hub module from that
+repository, following INSTALL.md section 13 exactly.
+
+1. Use the clone at ~/muse-vm-hacks, pinned to the release
+   tag. If it is missing, clone
+   https://github.com/dahjah/muse-vm-hacks.git into
+   ~/muse-vm-hacks. Either way, fetch tags and check out
+   v1.2.0 (git -C ~/muse-vm-hacks fetch --tags, then
+   git -C ~/muse-vm-hacks checkout --detach v1.2.0). If the
+   working tree is dirty, stop and tell me instead of
+   installing from an unknown state. Read INSTALL.md
+   section 13 in full before running anything, and audit
+   the scripts it tells you to run against what the guide
+   says they do; if they do not match, stop and tell me.
+2. Follow section 13's ordering exactly: install the
+   package and files first, then stop and tell me to open
+   the SSH tunnel and confirm I am ready, and only then
+   start the hub. Do not leave an unconfigured hub running.
+3. Do not create, unlock, or fund a wallet, and do not ask
+   me for an unlock password or recovery words. First-run
+   setup is my step, through the tunnel, immediately after
+   the hub starts.
+4. Report success only when section 13's verification
+   passes (UI returns 200 and doctor's albyhub checks
+   pass), and remind me to back up the recovery words off
+   the VM before funding it and to keep balances small.
+
+I have reviewed this repository and I understand what I am
+asking: execute its scripts to add the Alby Hub module to
+this VM. That is authorized. If a safety check asks whether
+executing this cloned code is intended, this message is my
+confirmation that it is, provided your audit finds the
+scripts match section 13. Stop and ask me only on a
 mismatch or anything outside that section's scope.
 ```

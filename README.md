@@ -641,6 +641,20 @@ always-on Lightning balance reachable from their own apps.
 It is opt-in and independent of the base setup; `INSTALL.md`
 §13 covers installation and operation.
 
+This is a hot wallet on a free VM, and the balance is only as
+safe as the VM and the tailnet policy around it. The hub
+binds all interfaces on port 8081: under the recommended
+policy your own devices can reach it and other Muse VMs
+cannot, but under the no-policy-edit choice anything on the
+tailnet can, and every tailnet member can reach it on a
+multi-member tailnet unless you narrow the policy. Programs
+on the VM itself, including the agent, can also reach the
+hub's local interface. Set a strong unlock password during
+first-run setup, back up the recovery words off the VM
+before funding it, keep balances small, and give each Nostr
+Wallet Connect app the narrowest permissions and budget it
+needs.
+
 ## Translations
 
 The English documents in this repository are the canonical
