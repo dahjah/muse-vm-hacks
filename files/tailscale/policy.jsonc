@@ -1,13 +1,12 @@
 {
-	// COMPLETE EXAMPLE POLICY (the recommended choice), for a
-	// tailnet starting from the default policy or an empty one.
-	// If you would rather the VM reach your tailnet, add only the
-	// tagOwners definition below and keep your other rules; the
-	// rest of this file is the restriction. If your tailnet
-	// already has a policy with rules you rely on, do NOT paste
-	// this over it: replacing discards your existing rules. Merge
-	// the pieces instead; the README's Security section lists
-	// exactly what to add, and where.
+	// EXAMPLE POLICY (the recommended choice), shown complete so
+	// the pieces are visible together. Do NOT paste this over an
+	// existing policy: replacing discards your existing rules.
+	// Always merge the pieces instead; the README's Security
+	// section lists exactly what to add, and where. If you would
+	// rather the VM reach your tailnet, add only the tagOwners
+	// definition below and keep your other rules; the rest of
+	// this file is the restriction.
 	//
 	// tag:muse is a source only to tag:muse itself: Muse VMs can
 	// reach each other, and nothing else on the tailnet. Tailscale

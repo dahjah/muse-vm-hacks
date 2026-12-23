@@ -479,20 +479,14 @@ below is for the recommended choice.
 Several VMs use the same tag, each with its own hostname. The
 policy is written once: it covers every `tag:muse` device.
 
-To apply it, the user works in the Tailscale admin console,
-under **Access Controls** (the policy editor). Which path to
-take depends on the state of the existing policy. The
+To apply it, you work in the Tailscale admin console, under
+**Access Controls** (the policy editor). Always merge into
+your existing policy; never replace it wholesale. The
 complete example policy is
-[files/tailscale/policy.jsonc](files/tailscale/policy.jsonc).
-
-**If the tailnet holds only your own devices, none of them
-tagged, and the policy has no rules you wrote**, replace the
-policy wholesale with the contents of that file. Then replace
-`your-own-login@example.com` in its `tests` section with your
-own Tailscale login, in both places.
-
-**Otherwise, merge.** Merging adds entries and changes one
-thing: a rule whose source is `"*"`. A policy may hold an
+[files/tailscale/policy.jsonc](files/tailscale/policy.jsonc),
+and the steps below take the pieces from it. Merging adds
+entries and changes one thing: a rule whose source is `"*"`.
+A policy may hold an
 `acls` section, a `grants` section, or both; Tailscale accepts
 both in one file. The steps, all taken from the example file:
 
@@ -550,11 +544,11 @@ both in one file. The steps, all taken from the example file:
    proves the VM can reach only other Muse VMs, and what stops
    a later edit from undoing it.
 
-The property that makes either path the recommended policy, and
-the whole mechanism: `tag:muse` appears as a source only to
+The property that makes this the recommended policy, and the
+whole mechanism: `tag:muse` appears as a source only to
 `tag:muse` itself.
 
-Either way, finish with:
+Finish with:
 
 1. Save. Tailscale evaluates the policy's `tests` on save
    and refuses to save if any check fails. A refusal that
@@ -564,10 +558,9 @@ Either way, finish with:
    `--advertise-tags=tag:muse`, and you approve its login
    link.
 
-Warning, for both paths: a tagged device other than a Muse VM
+Warning: a tagged device other than a Muse VM
 (a server, say) can be reached by your devices, but is a source
-in no rule, so after replacing the policy, or after merge step
-2, it can initiate nothing. Add each such tag to the
+in no rule, so after merge step 2 it can initiate nothing. Add each such tag to the
 `autogroup:member` rule's `src` list if it should keep normal
 access. Adding `tag:muse` as a source to anything but
 `tag:muse` is the deliberate opt-out of the restriction; do it
