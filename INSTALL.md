@@ -4,7 +4,8 @@
 
 You are being handed a working system to reproduce.
 Execute in the order below; every script is idempotent, so re-running a
-step is safe. Sections §1–§10 explain *why*, and §11–§12 document
+step is safe. The core phases are in this section and §4–§9; §1–§3
+and §10 explain *why* and record platform quirks, and §11–§12 document
 optional modules, neither of which is part of the core setup; the `files/` tree holds the exact scripts. If `/home/hatch` already contains the files (same VM, state loss
 only), skip to the §9 checklist instead.
 
@@ -73,9 +74,11 @@ special case: a block between `# BEGIN local-only` and
 | `files/nix/ignored-acls.txt` | `/home/hatch/workspace/nix/ignored-acls.txt` |
 | `files/bin/xattr-retry.c` | `/home/hatch/workspace/nix/xattr-retry.c` |
 
-With `--with-bridge` (run it only at §11 step 3, after the bridge
+With `--with-bridge` (run it only at §11 step 2, after the bridge
 package is installed: the watchdog of §6 treats a set bridge flag
-without a running server as a failure), the script also installs
+without a running server as a failure, and may start the server
+itself before §11 step 5 — that early start is expected and
+harmless), the script also installs
 `files/scripts/bootstrap-api-bridge.sh` and
 `files/hooks/api-bridge.sh`, copies the bridge tool sources
 (`bridge-respond`, `bridge-key`, `bridge-session` from
@@ -318,7 +321,9 @@ or lay down any scripts; on a fresh instance follow §0 Phase B/C for those.
 
 
 **Registration (exact parameters, for recreation):** the definition is a
-runtime-saved record (mirror at `~/hooks/definitions/nix-boot-trigger.json`):
+runtime-saved record (mirror at `~/hooks/definitions/nix-boot-trigger.json`).
+This is its final, enabled state; registration itself starts
+disabled, and enabling comes after the dry runs below:
 
 ```json
 {
@@ -628,8 +633,8 @@ offer it as part of the core install, and do not ask the user
 to choose a key. The initial key is generated randomly on the
 VM (step 2's bootstrap), and the user reads it over SSH.
 
-1. Install the package: `nix-env -f files/api-bridge/api-bridge.nix -i`
-   (adjust the path to the repo checkout).
+1. Install the package:
+   `/home/hatch/bin/nix-env -f ~/muse-vm-hacks/files/api-bridge/api-bridge.nix -i`
 2. Run `sh files/scripts/install-files.sh --with-bridge`
    from the repo root: it installs the module's two scripts,
    copies the bridge tool sources to `~/bridge/src/` (without
@@ -822,9 +827,12 @@ Enablement, in order:
    allows, and against one it does not: the first connects,
    the second still fails. Report both results.
 
-To turn it off again: delete the outbound flag, restart
-tailscaled as in step 3, and have the user remove the
-`tag:muse` source grant from the policy.
+To turn it off again: delete the outbound flag, run
+`/home/hatch/scripts/bootstrap-tailscale.sh` once (it removes the
+SSH include it wrote), restart tailscaled as in step 3 so the
+proxies stop, and have the user remove the `tag:muse` source
+grant from the policy. `~/.ssh/tailnet.conf` may be deleted too;
+nothing includes it once the flag is off.
 
 How it works:
 

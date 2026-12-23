@@ -57,9 +57,10 @@ step it was, and wait for me to confirm before continuing.
    to install; every step is idempotent, so re-running a step
    is safe. The optional modules in sections 11 and 12 are
    not part of this setup; do not install them.
-5. Four more steps need me, and only me: changing the
-   Settings the guide requires (the Direct network protocol
-   switches, in the Muse web app or Mac app), saving the ACL
+5. A few more steps need me, and only me: changing the
+   Settings the guide requires if I have not already (the
+   Direct network protocol switches, in the Muse web app or
+   Mac app), saving the ACL
    policy that makes the VM receive-only in my Tailscale admin
    console (before the VM joins; if I tell you my tailnet
    already has it, go on), approving the VM's Tailscale login
@@ -95,9 +96,10 @@ and passing its checks. This is my VM and my tailnet, and I am
 asking you to add the optional API Bridge module from that
 repository, following INSTALL.md section 11 exactly.
 
-1. Use the existing clone at ~/muse-vm-hacks (clone and check
-   out the release tag v1.1.0 first if it is missing, as in
-   the core setup). Read INSTALL.md section 11 in full
+1. Use the existing clone at ~/muse-vm-hacks. If it is missing,
+   clone https://github.com/dahjah/muse-vm-hacks.git into
+   ~/muse-vm-hacks and check out the release tag v1.1.0
+   (git -C ~/muse-vm-hacks checkout --detach v1.1.0). Read INSTALL.md section 11 in full
    before running anything, and audit the scripts it tells
    you to run against what the guide says they do; if they do
    not match, stop and tell me.

@@ -61,9 +61,9 @@ and the Mac app. The iPhone and Android apps do not have it.
 2. Send the block to Muse in chat. Nothing in it needs editing.
    Muse clones this repository and follows [INSTALL.md](INSTALL.md).
 
-### Step 4. Answer Muse four times
+### Step 4. Answer Muse as it asks
 
-Muse stops and waits for you at four points:
+Muse stops and waits for you at these points:
 
 1. It proposes a hostname for the VM on your tailnet, `muse-vm`
    by default. Keep it or give another, then confirm. Muse saves
@@ -274,14 +274,14 @@ Either way works:
   Then save the new name on the VM too, so that a rejoin uses it:
 
   ```bash
-  ssh root@<new-name> "echo <new-name> > /home/hatch/.config/vm-tailscale/hostname"
+  ssh root@<new-name> "mkdir -p /home/hatch/.config/vm-tailscale && echo <new-name> > /home/hatch/.config/vm-tailscale/hostname"
   ```
 
 - **On the VM**, from your own computer. This renames the VM and
   saves the new name in one step:
 
   ```bash
-  ssh root@muse-vm "/home/hatch/bin/tailscale set --hostname=<new-name> && echo <new-name> > /home/hatch/.config/vm-tailscale/hostname"
+  ssh root@muse-vm "/home/hatch/bin/tailscale set --hostname=<new-name> && mkdir -p /home/hatch/.config/vm-tailscale && echo <new-name> > /home/hatch/.config/vm-tailscale/hostname"
   ```
 
 Afterwards, use the new name everywhere: `ssh root@<new-name>` and
@@ -296,13 +296,15 @@ access ends at once.
 
 ### If something is wrong
 
-Run the health check on the VM. It names the part that is not right:
+Run the health check on the VM, from your own computer. It names
+the part that is not right:
 
 ```bash
-/home/hatch/scripts/doctor.sh
+ssh root@muse-vm /home/hatch/scripts/doctor.sh
 ```
 
-`doctor.sh --fix` attempts the repairs. The rebuild checklist is
+`ssh root@muse-vm /home/hatch/scripts/doctor.sh --fix` attempts
+the repairs. The rebuild checklist is
 [INSTALL.md](INSTALL.md) section 9.
 
 Common snags, from real installs:
@@ -313,9 +315,10 @@ Common snags, from real installs:
 - **`address already in use` when starting the daemon by hand.**
   It is already running, usually started by the boot recovery.
   Harmless.
-- **Bridge requests return 401.** The key is missing or wrong;
-  check names with `bridge-key list` (step 6) and re-read the
-  initial key over SSH if needed.
+- **Bridge requests return 401.** The key is missing or wrong.
+  List the key names with
+  `ssh root@muse-vm HOME=/home/hatch /home/hatch/bridge/bin/bridge-key list`
+  and re-read the initial key over SSH if needed (step 6).
 - **A bridge request takes minutes, or returns 504.** Each
   request is a full agent turn and they are served one at a
   time; the server waits up to 600 seconds. A 504 means the
