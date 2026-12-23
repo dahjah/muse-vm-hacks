@@ -353,7 +353,8 @@ Common snags, from real installs:
   tailnet this is expected until one of your own devices
   joins the tailnet, even with a correct policy. It is not a
   policy error; do not edit ACLs for it. Doctor exit 2 means
-  ready-but-pending; exit 1 is a real failure.
+  ready-but-pending (this, or a pre-choice install recording
+  its policy choice); exit 1 is a real failure.
 
 - **The login link is slow to appear, or early requests to the
   Tailscale control plane time out.** Approval prompts may not

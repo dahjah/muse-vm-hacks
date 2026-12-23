@@ -529,10 +529,12 @@ expect the same *shape*, not the same values):
 
 This state is asserted mechanically by
 `/home/hatch/scripts/doctor.sh` (§9); a fresh setup is done
-when the doctor exits 0, or exits 2 with only the
-awaiting-a-source-peer warning on a tailnet no member device
-has joined yet. Report those distinctly: "setup complete,
-awaiting a peer" is not "SSH verified from your device."
+when the doctor exits 0, or exits 2 with only pending
+warnings (awaiting a source peer on a tailnet no member
+device has joined yet, or a pre-choice install recording
+its policy choice). Report those distinctly: "setup
+complete, awaiting a peer" is not "SSH verified from your
+device."
 
 ## 9. Rebuild checklist (fresh VM or full loss of state)
 

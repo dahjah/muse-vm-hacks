@@ -51,7 +51,9 @@ you need one of my approval points above.
 
 1. Clone https://github.com/dahjah/muse-vm-hacks.git into
    ~/muse-vm-hacks (if it is already cloned, run git fetch
-   --tags in the existing copy instead). Then check out
+   --tags in the existing copy instead; if its working tree
+   is dirty, stop and tell me instead of installing from an
+   unknown state). Then check out
    exactly this release tag, and use the files of no other:
    git -C ~/muse-vm-hacks checkout --detach v1.1.0
    If that command fails, stop and tell me.
@@ -91,10 +93,11 @@ you need one of my approval points above.
    edit. Never switch that on your own.
 6. Report success only when every check in the guide's
    "Expected end state" section passes (the guide's doctor
-   script exits 0, or exits 2 with only the awaiting-a-peer
-   warning on a tailnet none of my devices has joined yet;
-   report that as "setup complete, awaiting a peer", not as
-   SSH verified). If a step fails, consult the guide's
+   script exits 0, or exits 2 with only pending warnings
+   (awaiting a peer on a tailnet none of my devices has
+   joined yet, or a pre-choice install recording its policy
+   choice); report the awaiting-peer case as "setup
+   complete, awaiting a peer", not as SSH verified). If a step fails, consult the guide's
    rebuild checklist (section 9) and the failing section's
    own notes before trying anything else, and tell me what
    failed and what you did about it.
