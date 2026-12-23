@@ -1034,15 +1034,20 @@ should not be left running longer than needed.
    flag does not exist yet, so nothing starts.
 2. Run `sh files/scripts/install-files.sh --with-albyhub`
    from the repo root: it installs the module's bootstrap
-   script and creates its autostart flag.
-3. Have the user open the SSH tunnel first:
-   `ssh -L 8081:127.0.0.1:8081 root@<node>`. Then run any
-   nix command once to start the hub through the bootstrap.
-4. Verify: `curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8081/`
+   script. It deliberately does not create the autostart
+   flag, so the watchdog cannot start an unconfigured hub
+   before the user is ready.
+3. Stop and have the user open the SSH tunnel
+   (`ssh -L 8081:127.0.0.1:8081 root@<node>`) and confirm
+   they are ready to complete first-run setup immediately.
+   Do not proceed until they confirm.
+4. Only then enable and start:
+   `mkdir -p /home/hatch/.config/vm-albyhub && touch /home/hatch/.config/vm-albyhub/autostart && /home/hatch/scripts/bootstrap-albyhub.sh`
+5. Verify: `curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8081/`
    returns `200`, and `/home/hatch/scripts/doctor.sh`
    passes its albyhub checks (package version, UI response,
    wallet directory mode 700).
-5. First-run setup is the user's step, immediately: read
+6. First-run setup is the user's step, immediately: read
    the setup code over SSH
    (`cat /home/hatch/.local/state/albyhub/setup-code`, not
    in chat), open http://localhost:8081 through the tunnel,
@@ -1069,8 +1074,8 @@ Operation:
   `/home/hatch/.local/state/albyhub/server.pid` after
   verifying that pid's command line is the hub. The wallet
   state remains in `/home/hatch/.local/share/albyhub` and
-  the module can be re-enabled by re-running
-  `install-files.sh --with-albyhub`. Removing the package
+  the module can be re-enabled by recreating the flag and
+  running the bootstrap (step 4). Removing the package
   is `/home/hatch/bin/nix-env -e albyhub`. Deleting the
   wallet state directory destroys the wallet on this VM;
   only the user decides that, with their recovery words
@@ -1083,7 +1088,8 @@ Operation:
 - Upgrade: stop the hub as under Disable (keep the flag
   removal until the new package is installed), back up the
   state directory, install the new package, re-run
-  `install-files.sh --with-albyhub`, start the hub, and run
+  `install-files.sh --with-albyhub`, recreate the flag,
+  start the hub (step 4), and run
   doctor. Database migrations can make downgrading unsafe;
   the state backup is the rollback path.
 - Troubleshooting: "albyhub binary missing" in

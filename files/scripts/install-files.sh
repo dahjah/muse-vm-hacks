@@ -18,7 +18,11 @@
 #                  12). Off by default: the standard install is
 #                  receive-only.
 #   --with-albyhub also handle the Alby Hub module's bootstrap
-#                  script and autostart flag (INSTALL.md 13).
+#                  script (INSTALL.md 13). Deliberately does NOT
+#                  create the autostart flag: enabling is a
+#                  separate explicit step after the user is
+#                  ready for first-run setup, so the watchdog
+#                  cannot start an unconfigured hub early.
 #   --check        write nothing; verify each installed file
 #                  against the manifest recorded at install
 #                  time and exit 1 on any drift.
@@ -195,7 +199,9 @@ fi
 if [ "$ALBYHUB" = 1 ]; then
   [ "$CHECK" = 0 ] && mkdir -p /home/hatch/.config/vm-albyhub
   place "$FILES/scripts/bootstrap-albyhub.sh" /home/hatch/scripts/bootstrap-albyhub.sh 755
-  flag /home/hatch/.config/vm-albyhub/autostart
+  # No autostart flag here (see header): INSTALL.md 13 creates
+  # it only after the user confirms readiness for first-run
+  # setup. An existing flag is left untouched.
 fi
 
 if [ "$CHECK" = 0 ]; then

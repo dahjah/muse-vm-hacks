@@ -54,6 +54,7 @@ if [ ! -s "$STATE/setup-code" ]; then
     exit 0
   fi
 fi
+chmod 600 "$STATE/setup-code" 2>/dev/null || true
 SETUP_CODE=$(cat "$STATE/setup-code")
 
 if [ ! -x "$BIN" ]; then

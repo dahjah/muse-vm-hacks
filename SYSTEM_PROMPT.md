@@ -173,8 +173,9 @@ repository, following INSTALL.md section 13 exactly.
    the scripts it tells you to run against what the guide
    says they do; if they do not match, stop and tell me.
 2. Follow section 13's ordering exactly: install the
-   package and files first, then stop and tell me to open
-   the SSH tunnel and confirm I am ready, and only then
+   package and files first (that does not start anything),
+   then stop and tell me to open the SSH tunnel and confirm
+   I am ready, and only then create the autostart flag and
    start the hub. Do not leave an unconfigured hub running.
 3. Do not create, unlock, or fund a wallet, and do not ask
    me for an unlock password or recovery words. Do not

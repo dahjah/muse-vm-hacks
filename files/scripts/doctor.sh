@@ -185,6 +185,8 @@ for h in d.get("Health") or []: print("HEALTH", h)
     else
       warn "albyhub state" "wallet directory mode is $ALBY_MODE, expected 700; any nix command reruns the bootstrap, which tightens it (INSTALL.md section 13)"
     fi
+  elif [ -x /home/hatch/scripts/bootstrap-albyhub.sh ]; then
+    warn "albyhub" "module installed but not enabled (no autostart flag); finish INSTALL.md section 13 or remove the bootstrap script"
   fi
 }
 
