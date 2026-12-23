@@ -499,14 +499,18 @@ both in one file. The steps, all taken from the example file:
 1. In `tagOwners`, add the entry
    `"tag:muse": ["autogroup:member"]`.
 2. Make sure no rule, in `acls` or in `grants`, has `"*"` as a
-   source. Tailscale's default policy is one such rule, in
-   `acls`: `"src": ["*"]` to `"dst": ["*:*"]`, and `*` means
+   source. Tailscale's default policy is one such rule (a
+   `grants` entry with `"src": ["*"]`, `"dst": ["*"]`,
+   `"ip": ["*"]` on a new tailnet; older ones have the `acls`
+   form `"src": ["*"]` to `"dst": ["*:*"]`), and `*` means
    every device, tagged ones included, so with it in place a
    tagged VM can still reach everything on the tailnet. Change
    each such `"*"` source to `"autogroup:member"`. Your own
    devices keep the access they have; other tagged devices do
    not, see the warning below.
-3. Add this entry to the `acls` array:
+3. Add this entry to the `acls` array, creating the array if
+   the policy has none (a new tailnet's default has only
+   `grants`):
 
    ```jsonc
    {
