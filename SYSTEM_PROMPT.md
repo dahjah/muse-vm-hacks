@@ -40,7 +40,7 @@ step it was, and wait for me to confirm before continuing.
    ~/muse-vm-hacks (if it is already cloned, run git fetch in
    the existing copy instead). Then check out exactly this
    commit, and use the files of no other:
-   git -C ~/muse-vm-hacks checkout --detach cb5b3554ad9af3e244b7f71ee54574d8d6d8d1f5
+   git -C ~/muse-vm-hacks checkout --detach 6259b0464173dfa3f3b1b071310854e9af2f74d3
    If that command fails, stop and tell me.
 2. Read INSTALL.md in that repo, in full, before running
    anything. Audit the scripts it tells you to run against
@@ -95,7 +95,7 @@ asking you to add the optional API Bridge module from that
 repository, following INSTALL.md section 11 exactly.
 
 1. Use the existing clone at ~/muse-vm-hacks (clone and check
-   out the pinned commit cb5b3554ad9af3e244b7f71ee54574d8d6d8d1f5 first if it is missing,
+   out the pinned commit 6259b0464173dfa3f3b1b071310854e9af2f74d3 first if it is missing,
    as in the core setup). Read INSTALL.md section 11 in full
    before running anything, and audit the scripts it tells
    you to run against what the guide says they do; if they do
