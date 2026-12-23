@@ -2,10 +2,14 @@
 # Idempotent starter for the Alby Hub server (nix-installed) on a
 # Muse VM. Mirrors bootstrap-api-bridge.sh: safe to run on every
 # nix invocation; a cheap no-op when the hub is already running.
-# The hub's default workdir is $HOME/.local/share/albyhub and
-# /root does not persist across VM clears, so the hub is started
-# with HOME=/home/hatch to keep its wallet database under
-# /home/hatch. Port 8081 (8080 is the API bridge). Logs and the
+# Wallet location is pinned, not inherited: HOME, WORK_DIR,
+# DATABASE_URI and XDG_DATA_HOME are set explicitly and the
+# hub starts with cwd in the data directory, so a caller's
+# environment or a stray .env cannot move wallet state
+# outside /home/hatch/.local/share/albyhub (mode 700, the
+# documented backup path). AUTO_UNLOCK_PASSWORD is cleared
+# for the same reason. Port 8081 (8080 is the API bridge).
+# Logs and the
 # pidfile live in /home/hatch/.local/state/albyhub/. Everything
 # this script and the hub create is private to the user
 # (umask 077); the wallet state directory is kept mode 700.
@@ -79,7 +83,11 @@ if pgrep -f "^$BIN( |$)" >/dev/null 2>&1; then
   exit 0
 fi
 
-HOME=/home/hatch PORT=8081 SETUP_CODE="$SETUP_CODE" setsid "$BIN" >> "$STATE/server.log" 2>&1 9>&- &
+cd "$DATA" || exit 0
+HOME=/home/hatch XDG_DATA_HOME=/home/hatch/.local/share \
+  WORK_DIR="$DATA" DATABASE_URI="$DATA/nwc.db" \
+  AUTO_UNLOCK_PASSWORD= PORT=8081 SETUP_CODE="$SETUP_CODE" \
+  setsid "$BIN" >> "$STATE/server.log" 2>&1 9>&- &
 pid=$!
 printf '%s\n' "$pid" > "$STATE/server.pid.tmp.$$"
 mv "$STATE/server.pid.tmp.$$" "$STATE/server.pid"
