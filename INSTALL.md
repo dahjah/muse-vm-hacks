@@ -19,8 +19,8 @@ scope.
 **Steps only the user can do: ask for them, never work around them:**
 1. In the Muse web app or the Mac app (the iPhone and Android apps
    do not have this screen): Settings > Permissions > Manage
-   permissions > Direct network protocols, switch the required
-   protocols from Deny to Ask (see §2).
+   permissions > Direct network protocols, turn on the required
+   protocol toggles (see §2).
 2. Save the ACL policy in their Tailscale admin console,
    **before** the VM joins: the node joins with
    `--advertise-tags=tag:muse`, and Tailscale refuses that tag until
@@ -144,8 +144,8 @@ recurring job is not to be surprised by it.
 
 ## 2. Settings only the user can change (Muse web app or Mac app)
 
-- **Settings > Permissions > Manage permissions > Direct network protocols**, in the Muse web app or the Mac app (which shows the web app; the iPhone and Android apps do not have this screen). Settings opens from the menu icon at the bottom of the left rail. Each protocol is a switch between Deny and Ask (Outbound SSH; Outgoing email (SMTP); Email mailbox access (IMAP, POP3); Database connections; File transfer (FTP); External DNS lookups; Other TCP connections; Other UDP traffic). Every row starts on Deny, which refuses the protocol; Ask lets the assistant ask for approval per connection, except for External DNS lookups, where Ask is a standing permission with no per-lookup prompt. Required for this setup, set to Ask: **Other TCP connections** (the Tailscale control plane and its DERP relays are direct TCP connections) and **External DNS lookups** (tailscaled resolves the control and relay hostnames itself). Not needed: the SMTP, IMAP/POP3, database, and FTP rows. Other UDP traffic cannot succeed through this gateway at all, so it can stay on Deny. Outbound SSH is needed only if the agent itself makes SSH connections (for example, git over SSH).
-- Approvals are per single IP:port ("Always allow" covers only that destination). There is **no auto-approve**. Only the user can approve; the agent cannot. Prompt cards attribute the request to "your assistant", the VM has no network identity separate from the agent runtime, so daemon traffic (e.g. tailscaled's) is presented as the agent's. Leaving *Other UDP traffic* on Deny refuses the UDP class (which cannot succeed through this gateway anyway) and shrinks prompt volume; the TCP set (control plane + DERP map) is finite and saturates via per-IP approvals.
+- **Settings > Permissions > Manage permissions > Direct network protocols**, in the Muse web app or the Mac app (which shows the web app; the iPhone and Android apps do not have this screen). Settings opens from the menu icon at the bottom of the left rail. Each protocol is a toggle switch (Outbound SSH; Outgoing email (SMTP); Email mailbox access (IMAP, POP3); Database connections; File transfer (FTP); External DNS lookups; Other TCP connections; Other UDP traffic). Every toggle starts off, which refuses the protocol; on lets the assistant ask for approval per connection, except for External DNS lookups, where on is a standing permission with no per-lookup prompt. Required for this setup, turned on: **Other TCP connections** (the Tailscale control plane and its DERP relays are direct TCP connections) and **External DNS lookups** (tailscaled resolves the control and relay hostnames itself). Not needed: the SMTP, IMAP/POP3, database, and FTP rows. Other UDP traffic cannot succeed through this gateway at all, so it can stay off. Outbound SSH is needed only if the agent itself makes SSH connections (for example, git over SSH).
+- Approvals are per single IP:port ("Always allow" covers only that destination). There is **no auto-approve**. Only the user can approve; the agent cannot. Prompt cards attribute the request to "your assistant", the VM has no network identity separate from the agent runtime, so daemon traffic (e.g. tailscaled's) is presented as the agent's. Leaving *Other UDP traffic* off refuses the UDP class (which cannot succeed through this gateway anyway) and shrinks prompt volume; the TCP set (control plane + DERP map) is finite and saturates via per-IP approvals.
 
 ## 3. Network/gateway behavior
 
@@ -451,7 +451,7 @@ rewrites its own log to the newest 2000 lines whenever it passes 5 MB.
   contacts, out of the regions the tailnet's DERP map allows.
   No auto-approve exists. A `derpMap` in the tailnet policy that keeps
   only nearby regions makes the set smaller ("Fewer connection
-  prompts" in README.md). Leaving the *Other UDP traffic* row on Deny
+  prompts" in README.md). Leaving the *Other UDP traffic* toggle off
   silences the UDP class, which can never succeed here anyway.
 - **Recommended: the receive-only ACL policy.** The whole
   pattern is one idea: **tag:muse is a source in no rule**, so the VM
@@ -507,8 +507,8 @@ package) and then re-checks.
 What the doctor cannot fix, in the order it will matter:
 
 1. Settings > Permissions > Manage permissions > Direct network
-   protocols, in the web app or the Mac app: switch the required
-   protocols to Ask (§2; user only, the agent cannot).
+   protocols, in the web app or the Mac app: turn on the required
+   protocol toggles (§2; user only, the agent cannot).
 2. Store gone entirely (the doctor's nix layer fails and
    `--fix` cannot help): run `~/workspace/nix/setup-nix.sh`,
    then `/home/hatch/bin/nix-env -iA nixpkgs.tailscale`.

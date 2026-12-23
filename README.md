@@ -54,7 +54,7 @@ policy edit comes first, in the Tailscale admin console under
 Either way you do this step once. More VMs later join with the
 same tag and inherit the same choice.
 
-### Step 2. Switch two Muse settings to Ask
+### Step 2. Turn on two Muse settings
 
 This screen is only in the Muse web app (in a browser on a computer)
 and the Mac app. The iPhone and Android apps do not have it.
@@ -62,9 +62,13 @@ and the Mac app. The iPhone and Android apps do not have it.
 1. Open Settings from the menu icon at the bottom of the left rail.
 2. Go to **Permissions > Manage permissions > Direct network
    protocols**.
-3. Switch these two rows from **Deny** to **Ask**:
+3. Turn on these two toggles:
    - **Other TCP connections**
    - **External DNS lookups**
+
+   Off refuses the protocol outright. On lets Muse ask your
+   approval per connection (step 4's prompts); External DNS
+   lookups is a standing permission with no per-lookup prompt.
 
 ### Step 3. Send the setup prompt to Muse
 
@@ -206,7 +210,7 @@ The saved policy already covers every VM that carries `tag:muse`,
 so step 1 is not repeated. For each new VM:
 
 1. In that VM's Muse web app, check the two settings from step 2
-   and switch them to Ask if they are on Deny.
+   and turn them on if they are off.
 2. Send the setup prompt as in step 3.
 3. When Muse proposes a hostname, give one no other VM uses, for
    example `muse-vm-2`. When it asks whether the policy is saved,
