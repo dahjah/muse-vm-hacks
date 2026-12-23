@@ -174,6 +174,11 @@ for h in d.get("Health") or []: print("HEALTH", h)
     # The wallet database lives here; group/world access to it
     # is a finding, not a hard failure: the bootstrap tightens
     # the mode to 700 on its next run.
+    if [ -s /home/hatch/.local/state/albyhub/setup-code ]; then
+      pass "albyhub setup code (present for first-run setup)"
+    else
+      warn "albyhub setup code" "missing; any nix command reruns the bootstrap, which generates it (INSTALL.md section 13)"
+    fi
     ALBY_MODE=$(stat -c %a /home/hatch/.local/share/albyhub 2>/dev/null || echo missing)
     if [ "$ALBY_MODE" = 700 ]; then
       pass "albyhub state (wallet directory mode 700)"

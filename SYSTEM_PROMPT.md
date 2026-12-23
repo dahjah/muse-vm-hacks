@@ -177,9 +177,12 @@ repository, following INSTALL.md section 13 exactly.
    the SSH tunnel and confirm I am ready, and only then
    start the hub. Do not leave an unconfigured hub running.
 3. Do not create, unlock, or fund a wallet, and do not ask
-   me for an unlock password or recovery words. First-run
-   setup is my step, through the tunnel, immediately after
-   the hub starts.
+   me for an unlock password or recovery words. Do not
+   print the first-run setup code in chat; tell me to read
+   it myself over SSH
+   (cat /home/hatch/.local/state/albyhub/setup-code).
+   First-run setup is my step, through the tunnel,
+   immediately after the hub starts.
 4. Report success only when section 13's verification
    passes (UI returns 200 and doctor's albyhub checks
    pass), and remind me to back up the recovery words off

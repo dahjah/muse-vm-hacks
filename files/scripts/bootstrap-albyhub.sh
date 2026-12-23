@@ -37,6 +37,25 @@ cull_log() {
 cull_log "$STATE/server.log"
 cull_log "$LOG"
 
+# First-run setup code: the hub requires it to set up a new
+# wallet (SETUP_CODE, upstream since 1.24.7), so an
+# unconfigured hub reachable on the tailnet cannot be claimed
+# by whoever finds it first. Generated once, mode 600, read
+# by the user over SSH and entered in the UI; never printed
+# in chat. Harmless after setup completes.
+if [ ! -s "$STATE/setup-code" ]; then
+  tmp="$STATE/setup-code.tmp.$$"
+  if python3 -c "import secrets; print(secrets.token_hex(16))" > "$tmp" && [ -s "$tmp" ]; then
+    chmod 600 "$tmp" && mv "$tmp" "$STATE/setup-code" \
+      && echo "$(ts) generated first-run setup code" >> "$LOG"
+  else
+    rm -f "$tmp"
+    echo "$(ts) error: could not generate setup code; not starting hub" >> "$LOG"
+    exit 0
+  fi
+fi
+SETUP_CODE=$(cat "$STATE/setup-code")
+
 if [ ! -x "$BIN" ]; then
   echo "$(ts) albyhub binary missing" >> "$LOG"
   exit 0
@@ -59,7 +78,7 @@ if pgrep -f "^$BIN( |$)" >/dev/null 2>&1; then
   exit 0
 fi
 
-HOME=/home/hatch PORT=8081 setsid "$BIN" >> "$STATE/server.log" 2>&1 9>&- &
+HOME=/home/hatch PORT=8081 SETUP_CODE="$SETUP_CODE" setsid "$BIN" >> "$STATE/server.log" 2>&1 9>&- &
 pid=$!
 printf '%s\n' "$pid" > "$STATE/server.pid.tmp.$$"
 mv "$STATE/server.pid.tmp.$$" "$STATE/server.pid"

@@ -649,8 +649,10 @@ cannot, but under the no-policy-edit choice anything on the
 tailnet can, and every tailnet member can reach it on a
 multi-member tailnet unless you narrow the policy. Programs
 on the VM itself, including the agent, can also reach the
-hub's local interface. Set a strong unlock password during
-first-run setup, back up the recovery words off the VM
+hub's local interface. First-run setup requires a setup
+code the bootstrap generates on the VM, so an unconfigured
+hub cannot be claimed by whoever reaches it first. Set a
+strong unlock password during first-run setup, back up the recovery words off the VM
 before funding it, keep balances small, and give each Nostr
 Wallet Connect app the narrowest permissions and budget it
 needs.

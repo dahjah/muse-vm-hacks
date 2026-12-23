@@ -21,11 +21,11 @@ let
 in
 pkgs.stdenv.mkDerivation rec {
   pname = "albyhub";
-  version = "1.24.1";
+  version = "1.24.11";
 
   src = pkgs.fetchurl {
     url = "https://github.com/getAlby/hub/releases/download/v${version}/albyhub-Server-Linux-x86_64.tar.bz2";
-    sha256 = "15237e7920ea40ff5338ba0af8d5c399aa4ec791943975001c06b5b8f21abc2e";
+    sha256 = "9d7102072509f43b3def49be72720166b8b4c8788e0adbd9fd0ef96373e6e92f";
   };
 
   nativeBuildInputs = [ pkgs.autoPatchelfHook ];

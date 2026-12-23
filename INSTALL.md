@@ -1008,7 +1008,13 @@ Components (all in this repo):
   `/home/hatch/.local/state/albyhub/`.
 
 Exposure: the hub serves its web UI on port **8081** (8080 is
-the API Bridge) and binds all interfaces. Under the
+the API Bridge) and binds all interfaces. First-run setup
+requires a setup code: the bootstrap generates one at
+`/home/hatch/.local/state/albyhub/setup-code` (mode 600) and
+passes it to the hub, so an unconfigured hub cannot be
+claimed by whoever reaches it first. The user reads the code
+over SSH and enters it in the UI; it is never printed in
+chat. Under the
 recommended tagged policy, the owner's devices can reach
 8081 and other Muse VMs cannot (their rule covers only 22
 and 8080); under the no-policy-edit choice, anything on the
@@ -1017,12 +1023,10 @@ member can unless the policy is narrowed. Programs on the VM
 itself, including the agent, can reach the local interface.
 This is a hot wallet on a free VM: keep balances small.
 
-Enablement, in order. The ordering matters: until the user
-sets the unlock password, anyone who can reach port 8081
-could claim the unconfigured hub, so the user should be
-ready to complete first-run setup immediately after the hub
-first starts, and an unconfigured hub should not be left
-running.
+Enablement, in order. The setup code protects first-run
+setup, but the user should still be ready to complete it
+promptly after the hub first starts, and an unconfigured hub
+should not be left running longer than needed.
 
 1. Install the package:
    `/home/hatch/bin/nix-env -f files/albyhub/albyhub.nix -i`
@@ -1038,8 +1042,11 @@ running.
    returns `200`, and `/home/hatch/scripts/doctor.sh`
    passes its albyhub checks (package version, UI response,
    wallet directory mode 700).
-5. First-run setup is the user's step, immediately: open
-   http://localhost:8081 through the tunnel, set a strong
+5. First-run setup is the user's step, immediately: read
+   the setup code over SSH
+   (`cat /home/hatch/.local/state/albyhub/setup-code`, not
+   in chat), open http://localhost:8081 through the tunnel,
+   enter the code when prompted, set a strong
    unlock password, create the wallet, and back up the
    recovery words **off this VM** before funding it. Give
    each Nostr Wallet Connect app the narrowest permissions
