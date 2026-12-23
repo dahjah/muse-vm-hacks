@@ -21,14 +21,18 @@ scope.
    do not have this screen): Settings > Permissions > Manage
    permissions > Direct network protocols, turn on the required
    protocol toggles (see §2).
-2. Save the ACL policy in their Tailscale admin console,
-   **before** the VM joins: the node joins with
-   `--advertise-tags=tag:muse`, and Tailscale refuses that tag until
-   the policy defines it. How restrictive the policy is is the
-   user's choice: the recommended §7 receive-only policy, or only
-   the `tagOwners` definition with their other rules unchanged if
-   they want the VM to reach their tailnet. Either satisfies this
-   step; do not join the VM without the tag. If their account
+2. Decide the ACL policy with the user, **before** the VM joins.
+   The node joins with `--advertise-tags=tag:muse`. How restrictive
+   the policy is is the user's choice: the recommended §7
+   receive-only policy saved in their Tailscale admin console,
+   only the `tagOwners` definition with their other rules
+   unchanged, or no policy edit at all if they want the VM to
+   reach their tailnet under the default policy. Any of these
+   satisfies this step once the user has chosen; do not join the
+   VM without the tag, and do not insist on a policy edit the
+   user declined. If the join then fails because the tag is not
+   defined, stop and report the exact error: the user can define
+   the tag in the admin console and you retry. If their account
    already has the policy saved (an earlier VM), it persists
    server-side and covers this VM too; don't duplicate it. The
    README's Security section is the user's step-by-step.
