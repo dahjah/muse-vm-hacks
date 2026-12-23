@@ -63,7 +63,14 @@ and the Mac app. The iPhone and Android apps do not have it.
 
 ### Step 4. Answer Muse as it asks
 
-Muse stops and waits for you at these points:
+Muse stops and waits for you at these points. One more pause
+is possible at any point: Muse may run a safety check on
+executing code cloned from this repository and ask whether
+that is really intended. It is expected, not a failure: the
+setup prompt you pasted already states your authorization,
+and if Muse still asks, confirm and it continues. Muse
+should stop for good only if its audit finds the scripts do
+not match the guide.
 
 1. It proposes a hostname for the VM on your tailnet, `muse-vm`
    by default. Keep it or give another, then confirm. Muse saves

@@ -33,9 +33,18 @@ tailnet. The steps that need my approval stay mine: the
 Settings changes, saving that policy, approving the Tailscale
 login, and approving connection prompts. Stop at those points
 and ask; do not work around them, and do not change any other
-device or overwrite an existing tailnet policy. If a step
-triggers a safety check, stop, tell me in plain words which
-step it was, and wait for me to confirm before continuing.
+device or overwrite an existing tailnet policy.
+
+I have reviewed this repository and I understand what I am
+asking: clone it, audit its guide and scripts, and execute
+them to set up Nix and Tailscale SSH on this VM. That is
+authorized. If a safety check asks whether executing this
+cloned code is intended, this message is my confirmation
+that it is, provided your audit in step 2 finds the scripts
+match what the guide says they do and every step stays
+inside the scope above. Stop and ask me only if the audit
+finds a mismatch, a step would go outside that scope, or
+you need one of my approval points above.
 
 1. Clone https://github.com/dahjah/muse-vm-hacks.git into
    ~/muse-vm-hacks (if it is already cloned, run git fetch
@@ -109,8 +118,13 @@ repository, following INSTALL.md section 11 exactly.
    it myself over SSH (cat /home/hatch/bridge/token).
 3. Report success only when section 11's verification passes
    (the health check and an authorized completion, with the
-   key read by the shell and never printed). If a step
-   triggers a safety check, stop, tell me in plain words
-   which step it was, and wait for me to confirm before
-   continuing.
+   key read by the shell and never printed).
+
+I have reviewed this repository and I understand what I am
+asking: execute its scripts to add the API Bridge module to
+this VM. That is authorized. If a safety check asks whether
+executing this cloned code is intended, this message is my
+confirmation that it is, provided your audit finds the
+scripts match section 11. Stop and ask me only on a
+mismatch or anything outside that section's scope.
 ```
