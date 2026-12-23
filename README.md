@@ -11,8 +11,8 @@ Give your Muse VM three things it doesn't ship with:
    installs the full upstream `tailscaled`, allowing SSH access
    to the VM from other devices on the same tailnet. The VM joins
    under a tag, so your tailnet policy decides what it can do.
-   The recommended policy makes it receive-only: your devices
-   can reach it, and it can reach nothing on the tailnet. If
+   The recommended policy lets your devices reach it and Muse
+   VMs reach each other, and nothing else on the tailnet. If
    you would rather the VM reach your tailnet, that is your
    choice to make in the same policy (step 1).
 3. **An OpenAI-compatible API endpoint** (optional): the API
@@ -39,11 +39,12 @@ refuses a tag that the policy does not define, so one small
 policy edit comes first, in the Tailscale admin console under
 **Access controls**. How much more than that is your choice:
 
-- **Recommended: receive-only.** Save the policy described
-  under [Security](#security) below. Your computers can reach
-  the VM, and the VM can reach nothing on your tailnet.
+- **Recommended.** Save the policy described under
+  [Security](#security) below. Your computers can reach the
+  VM, Muse VMs can reach each other, and the VM can reach
+  nothing else on your tailnet.
   Tailscale runs the policy's `tests` on every save and refuses
-  a later edit that would let the VM out.
+  a later edit that would let the VM reach your devices.
 - **VM may reach your tailnet.** Add only the `tagOwners`
   definition of `tag:muse` from that policy and leave your
   other rules as they are. The VM then has whatever access
@@ -223,10 +224,10 @@ Each VM has its own API Bridge, if you add one: its own base URL
 In the commands of step 6, replace `muse-vm` with the VM's
 hostname.
 
-With the policy from step 1, the VMs cannot reach each other or
-any of your devices. That is the intended default. Letting a VM
-initiate connections is an optional module with its own policy
-changes, covered in [INSTALL.md](INSTALL.md) section 12; it is
+With the recommended policy from step 1, the VMs can reach each
+other (SSH and the API Bridge) and none of your devices. Programs
+on a VM still need the optional outbound module to use that
+access, covered in [INSTALL.md](INSTALL.md) section 12; it is
 not part of this quick start.
 
 ### Fewer connection prompts (optional)
@@ -441,7 +442,7 @@ randomly on the VM; there is no shared or documented default key.
 Give a device its own key to tell it apart or cut it off alone,
 revoke the initial key once you have, and be deliberate about
 which programs you point at the bridge. If you saved the
-recommended receive-only policy below, it is what keeps the
+recommended policy below, it is what keeps the
 agent, whatever it is told, from reaching your other devices.
 
 ## Security
@@ -453,12 +454,13 @@ Tailscale node key persists in `~/.local/state/tailscale/`; to
 revoke the VM's access permanently, delete the node in the
 Tailscale admin console or delete that state directory.
 
-### Recommended: the receive-only ACL policy
+### Recommended: the ACL policy
 
-The policy makes the VM a pure target: `tag:muse` appears as a
-source in no rule, so the VM can initiate nothing on the tailnet,
-while the owner's devices reach it on two ports, 22 for SSH and
-8080 for the API Bridge, and keep reaching each other on any port.
+`tag:muse` appears as a source only to `tag:muse` itself: Muse
+VMs can reach each other on two ports, 22 for SSH and 8080 for
+the API Bridge, and nothing else on the tailnet. The owner's
+devices reach every VM on the same two ports, and keep reaching
+each other on any port.
 Tailscale enforces this outside the VM, so nothing running on the
 VM can lift it. The policy includes tests, so a later edit that
 breaks either property causes Tailscale to refuse the save.
@@ -473,11 +475,10 @@ from the owner's own devices; the setup never does that, and the
 health check (`doctor.sh`) fails a node that does not carry the
 tag. Users who want the VM to reach their tailnet add only the
 `tagOwners` definition and keep their other rules; everything
-below is for the recommended receive-only choice.
+below is for the recommended recommended choice.
 
 Several VMs use the same tag, each with its own hostname. The
-policy is written once: it covers every `tag:muse` device, and
-those devices cannot reach each other either.
+policy is written once: it covers every `tag:muse` device.
 
 To apply it, the user works in the Tailscale admin console,
 under **Access Controls** (the policy editor). Which path to
@@ -507,8 +508,8 @@ both in one file. The steps, all taken from the example file:
    each such `"*"` source to `"autogroup:member"`. Your own
    devices keep the access they have; other tagged devices do
    not, see the warning below.
-3. Add this entry to the `grants` array, creating the array if
-   the policy has none:
+3. Add these entries to the `grants` array, creating the array
+   if the policy has none:
 
    ```jsonc
    {
@@ -516,17 +517,28 @@ both in one file. The steps, all taken from the example file:
        "dst": ["tag:muse"],
        "ip":  ["tcp:22", "tcp:8080"],
    },
+   {
+       "src": ["tag:muse"],
+       "dst": ["tag:muse"],
+       "ip":  ["tcp:22", "tcp:8080"],
+   },
    ```
 
-   It lets your devices reach the VM for SSH and the API
-   Bridge, and nothing else. Without the bridge, `"tcp:22"`
-   alone is enough.
-4. Add this entry to the `ssh` array:
+   The first lets your devices reach the VM for SSH and the API
+   Bridge; the second lets Muse VMs reach each other on the
+   same ports. Without the bridge, `"tcp:22"` alone is enough.
+4. Add these entries to the `ssh` array:
 
    ```jsonc
    {
        "action": "accept",
        "src":    ["autogroup:member"],
+       "dst":    ["tag:muse"],
+       "users":  ["autogroup:nonroot", "root"],
+   },
+   {
+       "action": "accept",
+       "src":    ["tag:muse"],
        "dst":    ["tag:muse"],
        "users":  ["autogroup:nonroot", "root"],
    },
@@ -539,12 +551,12 @@ both in one file. The steps, all taken from the example file:
    policy's `tests` (creating the array if it has none),
    replacing `your-own-login@example.com` with your own
    Tailscale login. Do not leave the tests out: they are what
-   proves the VM can reach nothing, and what stops a later
-   edit from undoing it.
+   proves the VM can reach only other Muse VMs, and what stops
+   a later edit from undoing it.
 
-The property that makes either path receive-only, and the whole
-mechanism of the policy: `tag:muse` appears as a source in no
-rule anywhere.
+The property that makes either path the recommended policy, and
+the whole mechanism: `tag:muse` appears as a source only to
+`tag:muse` itself.
 
 Either way, finish with:
 
@@ -563,23 +575,20 @@ after merge step 2, it is cut off. Give each such tag grants
 of its own: one with your devices as the source and the tag
 as the destination, and one with the tag as the source for
 whatever it must reach. Adding `tag:muse` as a source is the
-deliberate opt-out of receive-only; do it only for destinations
+deliberate opt-out of the restriction; do it only for destinations
 you intend the VM to reach.
 
 ## Optional module: outbound tailnet access
 
-Off by default, and not part of the core setup. For tailnets
-whose policy deliberately lets a Muse VM initiate connections
-(for example, several VMs that should reach each other), this
-module installs local proxies in `tailscaled` and SSH settings
-that route through it. It changes nothing on its own: under the
-recommended receive-only policy every such connection still
-fails, because `tag:muse` is a source in no rule. Enabling it
-means editing that policy to name what the VM may reach, which
-gives up the receive-only property for exactly those
-destinations. (If you chose the unrestricted policy in step 1,
-the module is what makes that access usable from programs on
-the VM.)
+Off by default, and not part of the core setup. Userspace mode
+gives programs on the VM no route to the tailnet, so this module
+installs local proxies in `tailscaled` and SSH settings that
+route through it. Under the recommended policy that reaches
+other Muse VMs; reaching anything else also means editing the
+policy to name those destinations, which gives up the
+restriction for exactly those destinations. (If you chose the
+unrestricted policy in step 1, the module is what makes that
+access usable from programs on the VM.)
 INSTALL.md section 12 covers it.
 
 ## Translations

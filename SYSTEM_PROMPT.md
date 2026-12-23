@@ -1,7 +1,7 @@
 # Give this to Muse
 
 Two copy/paste blocks. The first installs the core setup (Nix +
-Tailscale SSH, receive-only). The second, optional and separate,
+Tailscale SSH). The second, optional and separate,
 adds the API Bridge afterwards; send it only if you want the
 bridge, and only once the core setup passes its checks.
 
@@ -27,10 +27,11 @@ rather than improvising alternatives.
 
 Scope, so there is no ambiguity: this changes only this VM. It
 joins my tailnet under a tag, and my tailnet policy decides
-what it may reach. I will tell you my choice: the recommended
-receive-only policy saved in my Tailscale admin console (my
-devices can reach it, and it can initiate nothing on my
-tailnet), only the tag definition, or no policy edit at all
+what it may reach. I will tell you my choice: the
+policy saved in my Tailscale admin console (my
+devices can reach it, Muse VMs can reach each other, and it
+can reach nothing else on my tailnet), only the tag
+definition, or no policy edit at all
 under the default policy. The steps that need my approval stay mine: the
 Settings changes, saving that policy, approving the Tailscale
 login, and approving connection prompts. Stop at those points
@@ -72,7 +73,7 @@ you need one of my approval points above.
    Settings the guide requires if I have not already (the
    Direct network protocol switches, in the Muse web app or
    desktop app), deciding the ACL policy before the VM joins
-   (the recommended receive-only policy, only the tag
+   (the recommended policy, only the tag
    definition, or no policy edit at all is my choice; if I
    tell you my choice or that my tailnet already has a policy
    saved, go on and do not insist on an edit I declined),

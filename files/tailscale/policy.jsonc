@@ -1,6 +1,6 @@
 {
-	// COMPLETE EXAMPLE POLICY (the recommended receive-only
-	// choice), for a tailnet that holds only its owner's own
+	// COMPLETE EXAMPLE POLICY (the recommended choice), for a
+	// tailnet that holds only its owner's own
 	// devices, none of them tagged. If you would rather the VM
 	// reach your tailnet, add only the tagOwners definition
 	// below and keep your other rules; the rest of this file is
@@ -10,11 +10,12 @@
 	// pieces instead; the README's Security section lists exactly
 	// what to add, and where.
 	//
-	// tag:muse is a source in no rule. Tailscale blocks anything not
-	// explicitly allowed, so that absence is the entire "no outbound"
-	// mechanism. Every Muse VM joins with this one tag, so the policy
-	// covers any number of them without further edits, and they
-	// cannot reach each other.
+	// tag:muse is a source only to tag:muse itself: Muse VMs can
+	// reach each other, and nothing else on the tailnet. Tailscale
+	// blocks anything not explicitly allowed, so that absence is
+	// the entire restriction mechanism. Every Muse VM joins with
+	// this one tag, so the policy covers any number of them
+	// without further edits.
 
 	"tagOwners": {
 		// Any user in the tailnet can apply tag:muse.
@@ -34,10 +35,16 @@
 		// The owner's devices reach every Muse VM: SSH, and the API
 		// Bridge on 8080 (INSTALL.md section 11). If you never install
 		// the bridge, "tcp:22" alone is enough.
-		// NEVER add tag:muse as a source anywhere, and never use "*"
-		// as a source: "*" includes tagged devices.
+		// Never use "*" as a source: "*" includes tagged devices.
 		{
 			"src": ["autogroup:member"],
+			"dst": ["tag:muse"],
+			"ip":  ["tcp:22", "tcp:8080"],
+		},
+		// Muse VMs reach each other on the same two ports, and
+		// nothing else on the tailnet.
+		{
+			"src": ["tag:muse"],
 			"dst": ["tag:muse"],
 			"ip":  ["tcp:22", "tcp:8080"],
 		},
@@ -49,6 +56,13 @@
 		{
 			"action": "accept",
 			"src":    ["autogroup:member"],
+			"dst":    ["tag:muse"],
+			"users":  ["autogroup:nonroot", "root"],
+		},
+		// Tailscale SSH between Muse VMs.
+		{
+			"action": "accept",
+			"src":    ["tag:muse"],
 			"dst":    ["tag:muse"],
 			"users":  ["autogroup:nonroot", "root"],
 		},
@@ -69,11 +83,12 @@
 			"src":    "your-own-login@example.com",
 			"accept": ["tag:muse:22", "tag:muse:8080"],
 		},
-		// tag:muse can reach nothing: not another Muse VM, not the
+		// Muse VMs reach each other, and nothing else: not the
 		// owner's devices.
 		{
-			"src":  "tag:muse",
-			"deny": ["tag:muse:22", "tag:muse:8080", "your-own-login@example.com:22", "your-own-login@example.com:8080"],
+			"src":    "tag:muse",
+			"accept": ["tag:muse:22", "tag:muse:8080"],
+			"deny":   ["your-own-login@example.com:22", "your-own-login@example.com:8080"],
 		},
 	],
 }

@@ -24,7 +24,7 @@ scope.
 2. Decide the ACL policy with the user, **before** the VM joins.
    The node joins with `--advertise-tags=tag:muse`. How restrictive
    the policy is is the user's choice: the recommended §7
-   receive-only policy saved in their Tailscale admin console,
+   recommended policy saved in their Tailscale admin console,
    only the `tagOwners` definition with their other rules
    unchanged, or no policy edit at all if they want the VM to
    reach their tailnet under the default policy. Any of these
@@ -457,10 +457,11 @@ rewrites its own log to the newest 2000 lines whenever it passes 5 MB.
   only nearby regions makes the set smaller ("Fewer connection
   prompts" in README.md). Leaving the *Other UDP traffic* toggle off
   silences the UDP class, which can never succeed here anyway.
-- **Recommended: the receive-only ACL policy.** The whole
-  pattern is one idea: **tag:muse is a source in no rule**, so the VM
-  can initiate nothing on the tailnet, while the owner's devices can
-  reach it on port 22 (SSH) and port 8080 (the §11 bridge).
+- **Recommended: the ACL policy.** The whole
+  pattern is one idea: **tag:muse is a source only to tag:muse**,
+  so Muse VMs can reach each other on port 22 (SSH) and port
+  8080 (the §11 bridge), and nothing else on the tailnet, while
+  the owner's devices can reach every VM on the same ports.
   Tailscale enforces this outside the VM, so nothing running on the
   VM can lift it. The policy is written in Tailscale's `grants`
   syntax. A grant opens the ports; an `ssh` rule covers Tailscale
@@ -810,17 +811,16 @@ created again with `bridge-key add`.
 ## 12. Optional module: outbound tailnet access
 
 Off by default, and not part of the core setup. Under the
-recommended §7 policy the VM can initiate nothing on the
-tailnet, and nothing in this section changes that on its own. This module is for a user who
-deliberately wants the VM to reach named tailnet devices
-(several Muse VMs reaching each other, say) and is willing to
-edit the policy to allow exactly that, giving up the
-receive-only property for those destinations. Do not enable
-it during the core install, and do not edit the user's policy
-for them: the policy change is theirs, in the admin console,
-and the `tests` in the example policy will refuse a save that
-lets `tag:muse` out until they change the tests to match what
-they intend.
+recommended §7 policy the VM may reach other Muse VMs, and
+this module is what makes that usable from programs on the VM.
+Reaching named tailnet devices beyond that also needs a policy
+edit allowing exactly those destinations, giving up the
+restriction for them. Do not enable it during the core install,
+and do not edit the user's policy for them: the policy change
+is theirs, in the admin console, and the `tests` in the example
+policy will refuse a save that lets `tag:muse` reach the
+owner's devices until they change the tests to match what they
+intend.
 
 Enablement, in order:
 
