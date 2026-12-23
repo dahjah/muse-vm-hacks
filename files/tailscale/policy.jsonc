@@ -1,58 +1,50 @@
 {
 	// COMPLETE EXAMPLE POLICY (the recommended choice), for a
-	// tailnet that holds only its owner's own
-	// devices, none of them tagged. If you would rather the VM
-	// reach your tailnet, add only the tagOwners definition
-	// below and keep your other rules; the rest of this file is
-	// the restriction. If your tailnet
-	// already has a policy with rules you rely on, do NOT paste this
-	// over it: replacing discards your existing rules. Merge the
-	// pieces instead; the README's Security section lists exactly
-	// what to add, and where.
+	// tailnet starting from the default policy or an empty one.
+	// If you would rather the VM reach your tailnet, add only the
+	// tagOwners definition below and keep your other rules; the
+	// rest of this file is the restriction. If your tailnet
+	// already has a policy with rules you rely on, do NOT paste
+	// this over it: replacing discards your existing rules. Merge
+	// the pieces instead; the README's Security section lists
+	// exactly what to add, and where.
 	//
 	// tag:muse is a source only to tag:muse itself: Muse VMs can
 	// reach each other, and nothing else on the tailnet. Tailscale
 	// blocks anything not explicitly allowed, so that absence is
-	// the entire restriction mechanism. Every Muse VM joins with
-	// this one tag, so the policy covers any number of them
-	// without further edits.
+	// the entire restriction mechanism.
 
 	"tagOwners": {
 		// Any user in the tailnet can apply tag:muse.
 		"tag:muse": ["autogroup:member"],
 	},
 
-	"grants": [
-		// The owner's devices reach each other on any port.
-		// autogroup:self covers user-owned devices only, never tagged
-		// ones: a tagged device you already have (a server, say) gets
-		// no access from this rule and needs a grant of its own.
+	"acls": [
+		// The owner's devices get allow-all to any device on any port,
+		// including tag:muse. That is the "allow inbound" half.
+		// OTHER TAGS: if you have other tagged devices (servers, etc.)
+		// that should keep normal access, add their tags to this rule's
+		// "src" list. A tag that appears as a source in NO rule can
+		// initiate nothing; it will silently lock out any other tag
+		// you forget to list here. tag:muse is deliberately not a
+		// source here: its only outbound rule is the next one.
 		{
-			"src": ["autogroup:member"],
-			"dst": ["autogroup:self"],
-			"ip":  ["*"],
+			"action": "accept",
+			"src":    ["autogroup:member"],
+			"dst":    ["*:*"],
 		},
-		// The owner's devices reach every Muse VM: SSH, and the API
-		// Bridge on 8080 (INSTALL.md section 11). If you never install
-		// the bridge, "tcp:22" alone is enough.
-		// Never use "*" as a source: "*" includes tagged devices.
+		// Muse VMs reach each other: SSH, and the API Bridge on
+		// 8080 (INSTALL.md section 11). Nothing else on the tailnet.
 		{
-			"src": ["autogroup:member"],
-			"dst": ["tag:muse"],
-			"ip":  ["tcp:22", "tcp:8080"],
-		},
-		// Muse VMs reach each other on the same two ports, and
-		// nothing else on the tailnet.
-		{
-			"src": ["tag:muse"],
-			"dst": ["tag:muse"],
-			"ip":  ["tcp:22", "tcp:8080"],
+			"action": "accept",
+			"src":    ["tag:muse"],
+			"dst":    ["tag:muse:22", "tag:muse:8080"],
 		},
 	],
 
 	"ssh": [
 		// Tailscale SSH into the Muse VM. Tagged devices have no owner,
-		// so the autogroup:self rule below cannot cover them.
+		// so the default autogroup:self rule below cannot cover them.
 		{
 			"action": "accept",
 			"src":    ["autogroup:member"],
@@ -66,7 +58,7 @@
 			"dst":    ["tag:muse"],
 			"users":  ["autogroup:nonroot", "root"],
 		},
-		// Tailscale's default SSH rule for the owner's own devices.
+		// The default SSH policy for the owner's own devices (template).
 		{
 			"action": "check",
 			"src":    ["autogroup:member"],
@@ -88,7 +80,7 @@
 		{
 			"src":    "tag:muse",
 			"accept": ["tag:muse:22", "tag:muse:8080"],
-			"deny":   ["your-own-login@example.com:22", "your-own-login@example.com:8080"],
+			"deny":   ["your-own-login@example.com:22", "your-own-login@example.com:8080", "100.100.100.100:22"],
 		},
 	],
 }

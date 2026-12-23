@@ -459,8 +459,7 @@ Tailscale admin console or delete that state directory.
 `tag:muse` appears as a source only to `tag:muse` itself: Muse
 VMs can reach each other on two ports, 22 for SSH and 8080 for
 the API Bridge, and nothing else on the tailnet. The owner's
-devices reach every VM on the same two ports, and keep reaching
-each other on any port.
+devices reach every VM and each other on any port.
 Tailscale enforces this outside the VM, so nothing running on the
 VM can lift it. The policy includes tests, so a later edit that
 breaks either property causes Tailscale to refuse the save.
@@ -484,8 +483,7 @@ To apply it, the user works in the Tailscale admin console,
 under **Access Controls** (the policy editor). Which path to
 take depends on the state of the existing policy. The
 complete example policy is
-[files/tailscale/policy.jsonc](files/tailscale/policy.jsonc),
-written in Tailscale's `grants` syntax.
+[files/tailscale/policy.jsonc](files/tailscale/policy.jsonc).
 
 **If the tailnet holds only your own devices, none of them
 tagged, and the policy has no rules you wrote**, replace the
@@ -508,25 +506,19 @@ both in one file. The steps, all taken from the example file:
    each such `"*"` source to `"autogroup:member"`. Your own
    devices keep the access they have; other tagged devices do
    not, see the warning below.
-3. Add these entries to the `grants` array, creating the array
-   if the policy has none:
+3. Add this entry to the `acls` array:
 
    ```jsonc
    {
-       "src": ["autogroup:member"],
-       "dst": ["tag:muse"],
-       "ip":  ["tcp:22", "tcp:8080"],
-   },
-   {
-       "src": ["tag:muse"],
-       "dst": ["tag:muse"],
-       "ip":  ["tcp:22", "tcp:8080"],
+       "action": "accept",
+       "src":    ["tag:muse"],
+       "dst":    ["tag:muse:22", "tag:muse:8080"],
    },
    ```
 
-   The first lets your devices reach the VM for SSH and the API
-   Bridge; the second lets Muse VMs reach each other on the
-   same ports. Without the bridge, `"tcp:22"` alone is enough.
+   It lets Muse VMs reach each other for SSH and the API
+   Bridge, and nothing else. Your devices already reach the VM
+   through the `autogroup:member` rule from step 2.
 4. Add these entries to the `ssh` array:
 
    ```jsonc
@@ -544,7 +536,7 @@ both in one file. The steps, all taken from the example file:
    },
    ```
 
-   The example file's second SSH rule (the `autogroup:self`
+   The example file's third SSH rule (the `autogroup:self`
    check rule) is part of the default policy already; add it
    only if it is missing.
 5. Add the two entries from the file's `tests` array to the
@@ -569,14 +561,13 @@ Either way, finish with:
    link.
 
 Warning, for both paths: a tagged device other than a Muse VM
-(a server, say) is reached by no rule of the example policy
-and is a source in none, so after replacing the policy, or
-after merge step 2, it is cut off. Give each such tag grants
-of its own: one with your devices as the source and the tag
-as the destination, and one with the tag as the source for
-whatever it must reach. Adding `tag:muse` as a source is the
-deliberate opt-out of the restriction; do it only for destinations
-you intend the VM to reach.
+(a server, say) can be reached by your devices, but is a source
+in no rule, so after replacing the policy, or after merge step
+2, it can initiate nothing. Add each such tag to the
+`autogroup:member` rule's `src` list if it should keep normal
+access. Adding `tag:muse` as a source to anything but
+`tag:muse` is the deliberate opt-out of the restriction; do it
+only for destinations you intend the VM to reach.
 
 ## Optional module: outbound tailnet access
 

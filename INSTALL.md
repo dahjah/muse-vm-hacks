@@ -461,10 +461,11 @@ rewrites its own log to the newest 2000 lines whenever it passes 5 MB.
   pattern is one idea: **tag:muse is a source only to tag:muse**,
   so Muse VMs can reach each other on port 22 (SSH) and port
   8080 (the §11 bridge), and nothing else on the tailnet, while
-  the owner's devices can reach every VM on the same ports.
+  the owner's devices can reach every VM on any port.
   Tailscale enforces this outside the VM, so nothing running on the
-  VM can lift it. The policy is written in Tailscale's `grants`
-  syntax. A grant opens the ports; an `ssh` rule covers Tailscale
+  VM can lift it. The policy uses the `acls` syntax of the
+  confirmed-working example. An `acls` rule opens the ports; an
+  `ssh` rule covers Tailscale
   SSH into the tagged node (network rules alone don't govern it);
   and the policy's `tests` section locks both halves in, Tailscale
   refuses to save the policy if a future edit breaks them. The
