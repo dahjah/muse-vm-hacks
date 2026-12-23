@@ -5,12 +5,18 @@
 # alone, changed files are refreshed.
 #
 # Usage (install, from the repo clone):
-#   sh files/scripts/install-files.sh [--with-bridge]
+#   sh files/scripts/install-files.sh [--with-bridge] [--with-tailnet-outbound]
 # Usage (drift check, anywhere; the installed copy at
 # ~/scripts/install-files.sh works standalone):
-#   install-files.sh [--with-bridge] --check
-#   --with-bridge  also handle the API Bridge module's scripts
-#                  and autostart flag (INSTALL.md 11).
+#   install-files.sh [--with-bridge] [--with-tailnet-outbound] --check
+#   --with-bridge  also handle the API Bridge module's scripts,
+#                  its ~/bridge/src tool copies and its autostart
+#                  flag (INSTALL.md 11).
+#   --with-tailnet-outbound
+#                  also install the optional outbound-tailnet
+#                  module (SSH settings and its flag; INSTALL.md
+#                  12). Off by default: the standard install is
+#                  receive-only.
 #   --check        write nothing; verify each installed file
 #                  against the manifest recorded at install
 #                  time and exit 1 on any drift.
@@ -31,10 +37,12 @@ FILES="$REPO/files"
 MANIFEST=/home/hatch/.config/vm-setup/manifest
 CHECK=0
 BRIDGE=0
+OUTBOUND=0
 for a in "$@"; do
   case "$a" in
     --check) CHECK=1 ;;
     --with-bridge) BRIDGE=1 ;;
+    --with-tailnet-outbound) OUTBOUND=1 ;;
     *) echo "install-files.sh: unknown argument: $a" >&2; exit 2 ;;
   esac
 done
@@ -52,9 +60,12 @@ if [ "$CHECK" = 0 ]; then
   MTMP=$(mktemp)
 fi
 
+hash_nixwrap() {
+  sed '/^# BEGIN local-only/,/^# END local-only/c # LOCAL-ONLY' "$1" | sha256sum | cut -d' ' -f1
+}
 hash_of() {
   if [ "$1" = /home/hatch/bin/nixwrap ]; then
-    sed '/^# BEGIN local-only/,/^# END local-only/c # LOCAL-ONLY' "$1" | sha256sum | cut -d' ' -f1
+    hash_nixwrap "$1"
   else
     sha256sum "$1" | cut -d' ' -f1
   fi
@@ -83,7 +94,10 @@ place_nixwrap() {
   sed '/^# BEGIN local-only/,$d' "$src" > "$merged"
   cat "$region" >> "$merged"
   sed -n '/^# END local-only/,$p' "$src" | tail -n +2 >> "$merged"
-  if [ "$(hash_of "$merged")" = "$(hash_of "$dest")" ]; then
+  # Both sides are hashed with the local-only block normalized out.
+  # hash_nixwrap is called directly because hash_of normalizes only
+  # the destination path and would hash the temp merged file raw.
+  if [ "$(hash_nixwrap "$merged")" = "$(hash_nixwrap "$dest")" ]; then
     say "ok       $dest"
   else
     cp "$merged" "$dest"; chmod 755 "$dest"
@@ -153,10 +167,21 @@ place "$FILES/nix/ignored-acls.txt" /home/hatch/workspace/nix/ignored-acls.txt 6
 place "$FILES/bin/xattr-retry.c" /home/hatch/workspace/nix/xattr-retry.c 644
 flag /home/hatch/.config/vm-tailscale/autostart
 
+if [ "$OUTBOUND" = 1 ]; then
+  [ "$CHECK" = 0 ] && mkdir -p /home/hatch/.ssh && chmod 700 /home/hatch/.ssh
+  place "$FILES/ssh/tailnet.conf" /home/hatch/.ssh/tailnet.conf 644
+  flag /home/hatch/.config/vm-tailscale/outbound
+fi
+
 if [ "$BRIDGE" = 1 ]; then
-  [ "$CHECK" = 0 ] && mkdir -p /home/hatch/.config/vm-api-bridge
+  [ "$CHECK" = 0 ] && mkdir -p /home/hatch/.config/vm-api-bridge /home/hatch/bridge/src
   place "$FILES/scripts/bootstrap-api-bridge.sh" /home/hatch/scripts/bootstrap-api-bridge.sh 755
   place "$FILES/hooks/api-bridge.sh" /home/hatch/hooks/scripts/api-bridge.sh 755
+  # The tool copies that bootstrap-api-bridge.sh links into
+  # ~/bridge/bin/; the worker answers jobs through those links.
+  place "$FILES/api-bridge/bridge-respond" /home/hatch/bridge/src/bridge-respond 755
+  place "$FILES/api-bridge/bridge-key" /home/hatch/bridge/src/bridge-key 755
+  place "$FILES/api-bridge/bridge-session" /home/hatch/bridge/src/bridge-session 755
   flag /home/hatch/.config/vm-api-bridge/autostart
 fi
 

@@ -42,10 +42,12 @@ run_checks() {
   else
     fail "shim" "present but not the pinned release build (a deliberate local build is the one exception; INSTALL.md section 4)"
   fi
-  # Nix through the wrapper.
+  # Nix through the wrapper. Any real version output passes: a VM
+  # keeps the Nix it was installed with until setup-nix.sh is run
+  # again, so its version can differ from the pin in setup-nix.sh.
   V=$(/home/hatch/bin/nix --version 2>/dev/null)
   case "$V" in
-    *2.35.2*) pass "nix ($V)" ;;
+    "nix (Nix) "[0-9]*) pass "nix ($V)" ;;
     *) fail "nix" "no working nix via the wrappers (INSTALL.md section 4)" ;;
   esac
   # Profile contents.
@@ -68,6 +70,14 @@ run_checks() {
     pass "tailscale (Running, online, health [])"
   else
     fail "tailscale" "daemon not Running/online/healthy (INSTALL.md section 7)"
+  fi
+  # The receive-only policy is written against tag:muse; a node
+  # without the tag is an ordinary tailnet member and the policy
+  # does not restrict it.
+  if printf '%s' "$TS" | python3 -c 'import json,sys; d=json.load(sys.stdin); sys.exit(0 if "tag:muse" in ((d.get("Self") or {}).get("Tags") or []) else 1)' 2>/dev/null; then
+    pass "tailscale (node carries tag:muse)"
+  else
+    fail "tailscale tag" "node does not carry tag:muse, so the receive-only policy does not apply to it (INSTALL.md section 7)"
   fi
   # Bridge server, when the module is enabled.
   if [ -f "$BRIDGE_FLAG" ]; then

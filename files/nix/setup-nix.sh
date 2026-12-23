@@ -1,5 +1,7 @@
 #!/bin/sh
-# Reinstall Nix 2.35.2 on a Muse VM (e.g. after a VM replacement).
+# Reinstall Nix on a Muse VM (e.g. after a VM replacement).
+# Installs the one Nix release pinned below (NIX_VERSION), from its
+# versioned official installer, checked against NIX_INSTALL_SHA256.
 #
 # Key discovery: files on the regular filesystems here acquire an immutable
 # xattr (user.hatch_tainted[.n]) that cannot be removed from inside the VM,
@@ -15,6 +17,17 @@ set -e
 # Backing directory for the store: default is the persistent disk
 # volume. Pass /var/tmp/nixroot for the tmpfs stage (INSTALL.md
 # section 4, "Installing packages").
+
+# Nix release pin: the version, its versioned installer, and that
+# installer's SHA-256 (published beside it as install.sha256). The
+# installer carries the hashes of the tarballs it downloads, so this
+# one checksum covers the whole download. To move to another
+# release, change NIX_VERSION and NIX_INSTALL_SHA256 together.
+# Nix 2.36 cannot run here (INSTALL.md section 10): check both
+# points listed there before moving to any other release.
+NIX_VERSION=2.35.4
+NIX_INSTALL_URL=https://releases.nixos.org/nix/nix-$NIX_VERSION/install
+NIX_INSTALL_SHA256=118c3dfa04bdc946b3f577365b9a295607142c9b920e2c07b184e266d62b1ee1
 
 # xattr-retry shim: ensure the pinned CI-built .so is present
 # and preload it for everything this script runs, since these
@@ -58,11 +71,42 @@ ignored-acls = $ACL_VALUE
 CONF
 mountpoint -q /nix || mount --bind "$BACKING" /nix
 
-curl -fsSL https://nixos.org/nix/install -o /tmp/nix-install.sh
+# Fetch the pinned installer and run it only if it matches the pin.
+# A failed download or a checksum mismatch stops here with nothing
+# installed.
+if ! curl -fsSL "$NIX_INSTALL_URL" -o /tmp/nix-install.sh; then
+  rm -f /tmp/nix-install.sh
+  echo "setup-nix.sh: could not download the Nix $NIX_VERSION installer from $NIX_INSTALL_URL; nothing was installed" >&2
+  exit 1
+fi
+if ! echo "$NIX_INSTALL_SHA256  /tmp/nix-install.sh" | sha256sum -c - >/dev/null; then
+  rm -f /tmp/nix-install.sh
+  echo "setup-nix.sh: the Nix $NIX_VERSION installer failed its checksum; nothing was installed" >&2
+  exit 1
+fi
 sh /tmp/nix-install.sh --no-daemon --yes || true
-NIXBIN=$(ls -d /nix/store/*-nix-2.35.2 | head -1)
-if [ ! -e /root/.nix-profile/bin/nix ]; then
+# The store path of the pinned release: the one named
+# <hash>-nix-<NIX_VERSION> that holds a runnable nix-env.
+NIXBIN=
+for p in /nix/store/*-nix-"$NIX_VERSION"; do
+  if [ -x "$p/bin/nix-env" ]; then NIXBIN=$p; break; fi
+done
+# The root profile must hold exactly the pinned release. A profile
+# that has no nix, or another release (an earlier install), gets the
+# pinned one, which replaces any nix already there.
+profile_is_pinned() {
+  [ "$(/root/.nix-profile/bin/nix --version 2>/dev/null)" = "nix (Nix) $NIX_VERSION" ]
+}
+if ! profile_is_pinned; then
+  if [ -z "$NIXBIN" ]; then
+    echo "setup-nix.sh: no nix $NIX_VERSION found in /nix/store after the installer ran; cannot set up the root profile" >&2
+    exit 1
+  fi
   sudo HOME=/root "$NIXBIN/bin/nix-env" -i "$NIXBIN"
+  if ! profile_is_pinned; then
+    echo "setup-nix.sh: the root profile still does not run nix $NIX_VERSION after installing it (got: $(/root/.nix-profile/bin/nix --version 2>&1)); stopping before the channel steps" >&2
+    exit 1
+  fi
 fi
 export PATH="/root/.nix-profile/bin:$PATH"
 nix-channel --add https://channels.nixos.org/nixpkgs-unstable nixpkgs || true

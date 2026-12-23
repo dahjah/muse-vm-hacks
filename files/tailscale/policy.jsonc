@@ -1,46 +1,54 @@
 {
-	// COMPLETE EXAMPLE POLICY, for a tailnet starting from the
-	// default policy or an empty one. If your tailnet already
-	// has a policy with rules you rely on, do NOT paste this
-	// over it: replacing discards your existing rules. Merge
-	// the pieces instead; the README's Security section lists
-	// exactly what to add, and where.
+	// COMPLETE EXAMPLE POLICY, for a tailnet that holds only its
+	// owner's own devices, none of them tagged. If your tailnet
+	// already has a policy with rules you rely on, do NOT paste this
+	// over it: replacing discards your existing rules. Merge the
+	// pieces instead; the README's Security section lists exactly
+	// what to add, and where.
 	//
-	// tag:muse handling only. Tailscale blocks anything not explicitly
-	// allowed below, and tag:muse is not a source in ANY rule, that
-	// absence is the entire "no outbound" mechanism.
+	// tag:muse is a source in no rule. Tailscale blocks anything not
+	// explicitly allowed, so that absence is the entire "no outbound"
+	// mechanism. Every Muse VM joins with this one tag, so the policy
+	// covers any number of them without further edits, and they
+	// cannot reach each other.
 
 	"tagOwners": {
 		// Any user in the tailnet can apply tag:muse.
 		"tag:muse": ["autogroup:member"],
 	},
 
-	"acls": [
-		// The owner's devices get allow-all to any device on any port,
-		// including tag:muse. That is the "allow inbound" half.
-		// OTHER TAGS: if you have other tagged devices (servers, etc.)
-		// that should keep normal access, add their tags to this rule's
-		// "src" list. A tag that appears as a source in NO rule can
-		// initiate nothing. That is exactly what we want for tag:muse, but it
-		// will silently lock out any other tag you forget to list here.
-		// NEVER add tag:muse as a source here.
+	"grants": [
+		// The owner's devices reach each other on any port.
+		// autogroup:self covers user-owned devices only, never tagged
+		// ones: a tagged device you already have (a server, say) gets
+		// no access from this rule and needs a grant of its own.
 		{
-			"action": "accept",
-			"src":    ["autogroup:member"],
-			"dst":    ["*:*"],
+			"src": ["autogroup:member"],
+			"dst": ["autogroup:self"],
+			"ip":  ["*"],
+		},
+		// The owner's devices reach every Muse VM: SSH, and the API
+		// Bridge on 8080 (INSTALL.md section 11). If you never install
+		// the bridge, "tcp:22" alone is enough.
+		// NEVER add tag:muse as a source anywhere, and never use "*"
+		// as a source: "*" includes tagged devices.
+		{
+			"src": ["autogroup:member"],
+			"dst": ["tag:muse"],
+			"ip":  ["tcp:22", "tcp:8080"],
 		},
 	],
 
 	"ssh": [
 		// Tailscale SSH into the Muse VM. Tagged devices have no owner,
-		// so the default autogroup:self rule below cannot cover them.
+		// so the autogroup:self rule below cannot cover them.
 		{
 			"action": "accept",
 			"src":    ["autogroup:member"],
 			"dst":    ["tag:muse"],
 			"users":  ["autogroup:nonroot", "root"],
 		},
-		// The default SSH policy for the owner's own devices (template).
+		// Tailscale's default SSH rule for the owner's own devices.
 		{
 			"action": "check",
 			"src":    ["autogroup:member"],
@@ -50,20 +58,18 @@
 	],
 
 	// Tailscale won't save the policy if any of these checks fail.
-	// In the first test, replace the example login with your own.
+	// Replace the example login with your own, in both tests.
 	"tests": [
 		// The owner can reach the Muse VM.
 		{
 			"src":    "your-own-login@example.com",
-			"accept": ["tag:muse:22"],
+			"accept": ["tag:muse:22", "tag:muse:8080"],
 		},
-		// tag:muse can reach nothing.
+		// tag:muse can reach nothing: not another Muse VM, not the
+		// owner's devices.
 		{
-			"src": "tag:muse",
-			"deny": [
-				"tag:muse:22",
-				"100.100.100.100:22",
-			],
+			"src":  "tag:muse",
+			"deny": ["tag:muse:22", "your-own-login@example.com:22"],
 		},
 	],
 }
