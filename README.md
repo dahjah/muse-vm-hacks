@@ -337,6 +337,21 @@ the repairs. The rebuild checklist is
 
 Common snags, from real installs:
 
+- **`requested tags [tag:muse] are invalid or not permitted`**
+  (in `up.log`, or "Authorization failed" in the browser). The
+  tag is not defined in the policy of the tailnet being
+  joined. Define it first (recommended policy, Security
+  below), then regenerate the login link; do not reuse the
+  failed one. The owner list may be empty (`"tag:muse": []`,
+  admin roles only); defining the tag is what unblocks the
+  join.
+- **SSH health warning in `tailscale status`, doctor WARN
+  "awaiting a source peer".** On the first node in an empty
+  tailnet this is expected until one of your own devices
+  joins the tailnet, even with a correct policy. It is not a
+  policy error; do not edit ACLs for it. Doctor exit 2 means
+  ready-but-pending; exit 1 is a real failure.
+
 - **The login link is slow to appear, or early requests to the
   Tailscale control plane time out.** Approval prompts may not
   have settled yet. Wait; do not run `tailscale up` again.

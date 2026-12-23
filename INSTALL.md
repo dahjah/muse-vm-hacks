@@ -493,6 +493,20 @@ rewrites its own log to the newest 2000 lines whenever it passes 5 MB.
   (The user's step-by-step
   is in the README's Security section.) The doctor (§9) fails a node
   whose tag state does not match the recorded choice.
+  Proven necessary vs recommended form, from a fresh-tailnet
+  run (2026-12-23): defining `tag:muse` in `tagOwners` is
+  necessary (empty owner list `[]` suffices; populating
+  owners is not what unblocks a join), and an `ssh` rule
+  covering `tag:muse` is necessary for SSH. The split ssh
+  entries and `["autogroup:member"]` owners in the example
+  are the recommended form, not fixes for the SSH health
+  warning: that warning persisted through every policy form
+  while the node saw 0 peers and cleared when a member-owned
+  peer existed. Exact login error for an undefined tag:
+  `backend error: requested tags [tag:muse] are invalid or
+  not permitted` in `up.log`; fix is define the tag, then
+  regenerate the login link rather than reusing the failed
+  one.
 
 
 ## 8. Expected end state (example values; yours will differ)
@@ -509,7 +523,10 @@ expect the same *shape*, not the same values):
 
 This state is asserted mechanically by
 `/home/hatch/scripts/doctor.sh` (§9); a fresh setup is done
-when the doctor exits 0.
+when the doctor exits 0, or exits 2 with only the
+awaiting-a-source-peer warning on a tailnet no member device
+has joined yet. Report those distinctly: "setup complete,
+awaiting a peer" is not "SSH verified from your device."
 
 ## 9. Rebuild checklist (fresh VM or full loss of state)
 
@@ -660,6 +677,16 @@ answers carry no reasoning block, and the continuation matcher
 ignores reasoning fields entirely, since clients differ on
 whether they echo them back.
 
+A request sent after the server starts but before the
+`api-bridge` hook is registered queues with no worker until
+registration completes; verify only after step 4.
+
+Re-running this section when an "API Bridge" side chat or
+`api-bridge` hook already exists: reuse both (the chat id and
+hook registration are the state; recreating either orphans
+the other). Repeat steps 1, 2, 5, and 6, which are idempotent
+and keep existing keys.
+
 Enablement, in order. This section is run only when the user
 asks for the bridge, separately from the core setup; do not
 offer it as part of the core install, and do not ask the user
@@ -695,7 +722,23 @@ VM (step 2's bootstrap), and the user reads it over SSH.
    `http://<hostname or tailnet IP>:8080/v1`, model id `muse`.
    A Postman collection for testing from a tailnet device is in
    `postman/muse-bridge.postman_collection.json`; its
-   `bridge_token` variable is deliberately empty.
+   `bridge_token` variable is deliberately empty. A tool-loop
+   client (OpenCode-style) points an OpenAI-compatible
+   provider at that base URL with model `muse`:
+
+   ```json
+   { "provider": { "muse-bridge": {
+       "npm": "@ai-sdk/openai-compatible",
+       "options": { "baseURL": "http://<hostname>:8080/v1",
+                    "apiKey": "<key read over SSH>" },
+       "models": { "muse": {} } } } }
+   ```
+
+   In a tool loop the worker's step arrives as an assistant
+   message with `reasoning_content` (its stated plan) ahead
+   of `tool_calls`; the client executes the calls locally and
+   returns tool results as the next request, which the live
+   session hands to the same worker turn.
 7. Do not repeat the API key in chat. Tell the user how to read it
    themselves ("API keys" below): over SSH,
    `cat /home/hatch/bridge/token`.

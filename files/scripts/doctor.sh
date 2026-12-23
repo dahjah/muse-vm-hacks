@@ -1,8 +1,10 @@
 #!/bin/sh
 # doctor.sh: assert the Muse VM setup is healthy, layer by
 # layer (INSTALL.md sections 8 and 9 as executable checks).
-# Exit 0 means every layer passes; a failing layer names itself
-# and the guide section that covers it.
+# Exit 0 means every layer passes. Exit 2 means warnings only:
+# the VM is ready but something external is pending (no source
+# peer yet). Exit 1 means a layer failed; it names itself and
+# the guide section that covers it.
 #
 # Usage: doctor.sh [--fix]
 #   --fix  after the first pass, attempt the mechanical repairs
@@ -14,13 +16,16 @@ set -u
 FIX=0
 [ "${1:-}" = "--fix" ] && FIX=1
 FAILS=0
+WARNS=0
 pass() { printf 'PASS  %s\n' "$1"; }
+warn() { printf 'WARN  %s: %s\n' "$1" "$2"; WARNS=$((WARNS + 1)); }
 fail() { printf 'FAIL  %s: %s\n' "$1" "$2"; FAILS=$((FAILS + 1)); }
 BRIDGE_FLAG=/home/hatch/.config/vm-api-bridge/autostart
 OUTBOUND_FLAG=/home/hatch/.config/vm-tailscale/outbound
 
 run_checks() {
   FAILS=0
+  WARNS=0
   # Layout: every installed file matches the repo.
   if [ -x /home/hatch/scripts/install-files.sh ]; then
     extra=""
@@ -97,9 +102,9 @@ for h in d.get("Health") or []: print("HEALTH", h)
     pass "tailscale health []"
   elif printf '%s' "$TS_HEALTH" | grep -qi ssh; then
     if [ "$TS_PEERS" = 0 ]; then
-      fail "tailscale ssh source" "no peers visible; an autogroup:member SSH rule has no source device yet. Join a member device before changing policy. Health: $TS_HEALTH"
+      warn "tailscale ssh source" "VM ready, awaiting a source peer: no peers visible, so an autogroup:member SSH rule has no source device yet. Join a member device before changing policy. Health: $TS_HEALTH"
     elif [ "$TS_MEMBER" = 0 ]; then
-      fail "tailscale ssh source" "peers visible but none member-owned (all tagged); join a member device or add a tag-to-tag SSH rule. Health: $TS_HEALTH"
+      warn "tailscale ssh source" "VM ready, awaiting a source peer: peers visible but none member-owned (all tagged); join a member device or add a tag-to-tag SSH rule. Health: $TS_HEALTH"
     else
       fail "tailscale ssh policy" "member peer present but access controls still allow nobody; check an ssh rule covers this node for that source. Health: $TS_HEALTH"
     fi
@@ -143,11 +148,15 @@ if [ "$FIX" = 1 ] && [ "$FAILS" -gt 0 ]; then
   echo "--- re-checking"
   run_checks
 fi
-if [ "$FAILS" = 0 ]; then
-  echo "doctor: all layers healthy"
-else
+if [ "$FAILS" -gt 0 ]; then
   echo "doctor: $FAILS layer(s) failing"
+elif [ "$WARNS" -gt 0 ]; then
+  echo "doctor: VM ready, $WARNS warning(s) pending external state"
+else
+  echo "doctor: all layers healthy"
 fi
 echo "note: hook registration itself is platform state and is not"
 echo "visible from the shell; the layout check covers its scripts (section 6)."
-exit $FAILS
+if [ "$FAILS" -gt 0 ]; then exit 1; fi
+if [ "$WARNS" -gt 0 ]; then exit 2; fi
+exit 0
