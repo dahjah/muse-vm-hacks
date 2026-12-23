@@ -475,7 +475,7 @@ from the owner's own devices; the setup never does that, and the
 health check (`doctor.sh`) fails a node that does not carry the
 tag. Users who want the VM to reach their tailnet add only the
 `tagOwners` definition and keep their other rules; everything
-below is for the recommended recommended choice.
+below is for the recommended choice.
 
 Several VMs use the same tag, each with its own hostname. The
 policy is written once: it covers every `tag:muse` device.

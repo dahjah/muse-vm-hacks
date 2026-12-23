@@ -27,7 +27,7 @@ rather than improvising alternatives.
 
 Scope, so there is no ambiguity: this changes only this VM. It
 joins my tailnet under a tag, and my tailnet policy decides
-what it may reach. I will tell you my choice: the
+what it may reach. I will tell you my choice: the recommended
 policy saved in my Tailscale admin console (my
 devices can reach it, Muse VMs can reach each other, and it
 can reach nothing else on my tailnet), only the tag
