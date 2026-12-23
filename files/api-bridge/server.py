@@ -64,20 +64,30 @@ def _load_keyring():
                     data = json.load(f)
                 by_hash = {e["sha256"]: e["name"] for e in data.get("keys", [])}
             except (OSError, ValueError, KeyError, TypeError, AttributeError):
-                by_hash = _keyring["by_hash"]  # keep the last good keyring
+                # Fail closed: a corrupt keyring must not keep a
+                # just-revoked key valid from the last good copy.
+                by_hash = {}
         _keyring["by_hash"] = by_hash
         _keyring["stamp"] = stamp
     return _keyring["by_hash"]
 
 
-TIMEOUT = int(os.environ.get("BRIDGE_TIMEOUT", "600"))
-NEXT_WAIT = int(os.environ.get("BRIDGE_NEXT_WAIT", "55"))
-SESSION_IDLE = int(os.environ.get("BRIDGE_SESSION_IDLE", "300"))
-PORT = int(os.environ.get("BRIDGE_PORT", "8080"))
+def _env_int(name, default, minimum=1):
+    try:
+        value = int(os.environ.get(name, str(default)))
+    except ValueError:
+        value = default
+    return value if value >= minimum else default
+
+
+TIMEOUT = _env_int("BRIDGE_TIMEOUT", 600)
+NEXT_WAIT = _env_int("BRIDGE_NEXT_WAIT", 55)
+SESSION_IDLE = _env_int("BRIDGE_SESSION_IDLE", 300)
+PORT = _env_int("BRIDGE_PORT", 8080)
 BIND = os.environ.get("BRIDGE_BIND", "0.0.0.0")
-MAX_BODY = int(os.environ.get("BRIDGE_MAX_BODY", str(32 * 1024 * 1024)))
-MAX_SESSION_BODY = int(os.environ.get("BRIDGE_MAX_SESSION_BODY",
-                                      str(8 * 1024 * 1024)))
+MAX_BODY = _env_int("BRIDGE_MAX_BODY", 32 * 1024 * 1024)
+MAX_SESSION_BODY = _env_int("BRIDGE_MAX_SESSION_BODY", 8 * 1024 * 1024)
+MAX_THREADS = _env_int("BRIDGE_MAX_THREADS", 32)
 SOCKET_TIMEOUT = 30
 SECRET_HEADER = "X-Bridge-Session-Secret"
 JOB_LOCK = threading.Lock()
@@ -169,11 +179,14 @@ def _close_session(sess, reason):
           % (sess.sid[:8], reason, sess.steps), flush=True)
 
 
-def _reap_sessions():
+def _reap_sessions(exclude=None):
     now = time.time()
     with _sessions_lock:
         stale = [s for s in _sessions.values()
-                 if s.state != "closed"
+                 if s is not exclude
+                 and s.state == "live"
+                 and s.pending_ticket is None
+                 and s.current_ticket is None
                  and now - s.last_activity > SESSION_IDLE]
     for sess in stale:
         _close_session(sess, "idle timeout")
@@ -253,7 +266,7 @@ def _continues(sess, messages):
     rest = messages[len(prev) + 1:]
     if not rest:
         return False
-    return all(m.get("role") == "tool" for m in rest)
+    return all(isinstance(m, dict) and m.get("role") == "tool" for m in rest)
 
 
 def parse_envelope(payload):
@@ -434,7 +447,7 @@ class Handler(BaseHTTPRequestHandler):
         data = self._read_body(limit)
         try:
             obj = json.loads(data or b"{}")
-        except ValueError:
+        except (ValueError, RecursionError):
             raise BodyError(400, "request body is not valid JSON")
         if not isinstance(obj, dict):
             raise BodyError(400, "request body must be a JSON object")
@@ -483,7 +496,8 @@ class Handler(BaseHTTPRequestHandler):
             self._reject(e.code, e.message)
             return
         messages = req.get("messages")
-        if not isinstance(messages, list) or not messages:
+        if not isinstance(messages, list) or not messages \
+                or not all(isinstance(m, dict) for m in messages):
             self._send_json(400, {"error": {
                 "message": "messages must be a non-empty list",
                 "type": "invalid_request_error"}})
@@ -494,10 +508,20 @@ class Handler(BaseHTTPRequestHandler):
         # Session continuation: route to the live agent turn when this
         # request strictly continues the session's history.
         sess = _live_session()
-        if sess is not None and _continues(sess, messages):
+        if sess is not None and sess.key_name == key_name \
+                and _continues(sess, messages):
+            with sess.cond:
+                busy = sess.pending_ticket is not None \
+                    or sess.current_ticket is not None
+            if busy:
+                self._send_json(409, {"error": {
+                    "message": "session step already in progress",
+                    "type": "conflict"}})
+                return
             if self._serve_via_session(sess, req, key_name):
                 return
-            # Session died mid-wait: fall through to the job path.
+            # Session died before the agent took the request:
+            # fall through to the job path.
 
         self._serve_via_job(req, key_name)
 
@@ -540,18 +564,38 @@ class Handler(BaseHTTPRequestHandler):
             if ticket.event.wait(0.25):
                 break
             if sess.state == "closed" and ticket.reply is None:
-                return False
+                break
         if ticket.reply is None:
-            return False
+            with sess.cond:
+                taken = sess.current_ticket is ticket
+                if sess.pending_ticket is ticket:
+                    sess.pending_ticket = None
+                if taken:
+                    sess.current_ticket = None
+            if not taken and sess.state == "closed":
+                # The agent never took this request; the job path
+                # can still serve it exactly once.
+                return False
+            # The agent has the request (or time ran out): falling
+            # back to a job would execute it twice. Close the
+            # session so a late reply cannot wedge it, and say so.
+            _close_session(sess, "session step timed out or closed")
+            self._send_json(504, {"error": {
+                "message": "agent did not respond in time",
+                "type": "timeout"}})
+            return True
         payload = ticket.reply
-        msg, finish = self._respond_completion(ticket, payload,
-                                               ticket.rendered)
+        msg, finish = ticket.rendered or build_reply(req, payload)
+        # Update session state before responding: a fast client
+        # may send the continuation the moment it reads the
+        # tool_calls, and it must already see the new history.
         with sess.cond:
             sess.steps += 1
             sess.last_messages = req["messages"]
             sess.last_assistant_msg = msg if finish == "tool_calls" else None
             sess.current_ticket = None
             sess.touch()
+        self._respond_completion(ticket, payload, (msg, finish))
         print("session %s step answered (%s, %d chars)"
               % (sess.sid[:8], finish, len(payload)), flush=True)
         if finish != "tool_calls":
@@ -664,7 +708,9 @@ class Handler(BaseHTTPRequestHandler):
         except BodyError as e:
             self._reject(e.code, e.message)
             return
-        _reap_sessions()
+        with sess.cond:
+            sess.touch()
+        _reap_sessions(exclude=sess)
         payload = body.get("reply")
         if not isinstance(payload, str):
             self._send_json(400, {"error": {"message": "reply must be a string",
@@ -708,7 +754,7 @@ class Handler(BaseHTTPRequestHandler):
             self._send_json(404, {"error": {"message": "no such session",
                                             "type": "invalid_request_error"}})
             return
-        _reap_sessions()
+        _reap_sessions(exclude=sess)
         deadline = time.time() + NEXT_WAIT
         with sess.cond:
             sess.touch()
@@ -770,6 +816,26 @@ if __name__ == "__main__":
     os.makedirs(SESSIONS_DIR, exist_ok=True)
     # Bind first: if another server already holds the port this exits
     # here, before touching that server's job files.
-    server = ThreadingHTTPServer((BIND, PORT), Handler)
+    class Server(ThreadingHTTPServer):
+        daemon_threads = True
+        _slots = threading.BoundedSemaphore(MAX_THREADS)
+
+        def process_request(self, request, client_address):
+            if not self._slots.acquire(blocking=False):
+                self.shutdown_request(request)
+                return
+            try:
+                super().process_request(request, client_address)
+            except BaseException:
+                self._slots.release()
+                raise
+
+        def process_request_thread(self, request, client_address):
+            try:
+                super().process_request_thread(request, client_address)
+            finally:
+                self._slots.release()
+
+    server = Server((BIND, PORT), Handler)
     _purge_stale_state()
     server.serve_forever()

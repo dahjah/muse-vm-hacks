@@ -20,7 +20,10 @@
       "request": {
         "description": "No auth needed. Expect {\"status\": \"ok\"}.",
         "method": "GET",
-        "url": "{{baseUrl}}/health"
+        "url": "{{baseUrl}}/health",
+        "auth": {
+          "type": "noauth"
+        }
       }
     },
     {
@@ -94,7 +97,7 @@
               "language": "json"
             }
           },
-          "raw": "{\n  \"model\": \"muse\",\n  \"stream\": true,\n  \"messages\": [\n    {\n      \"role\": \"user\",\n      \"content\": \"用一句话介绍一下你自己。\"\n    }\n  ]\n}"
+          "raw": "{\n  \"model\": \"muse\",\n  \"stream\": true,\n  \"messages\": [\n    {\n      \"role\": \"user\",\n      \"content\": \"\u7528\u4e00\u53e5\u8bdd\u4ecb\u7ecd\u4e00\u4e0b\u4f60\u81ea\u5df1\u3002\"\n    }\n  ]\n}"
         },
         "description": "Streamed as a single chunk with the full reply, then data: [DONE].",
         "header": [

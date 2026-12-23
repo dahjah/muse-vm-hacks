@@ -19,6 +19,7 @@ Usage:
                                    named key (default name:
                                    legacy-token)
 """
+import fcntl
 import hashlib
 import json
 import os
@@ -47,8 +48,10 @@ def load():
         return {"keys": []}
     except ValueError:
         die("keys.json is not valid JSON; fix or remove " + KEYS_FILE)
-    if not isinstance(data.get("keys"), list):
-        die("keys.json has no 'keys' list; fix or remove " + KEYS_FILE)
+    if not isinstance(data, dict) or not isinstance(data.get("keys"), list) \
+            or not all(isinstance(e, dict) and "name" in e and "sha256" in e
+                       for e in data["keys"]):
+        die("keys.json is malformed; fix or remove " + KEYS_FILE)
     return data
 
 
@@ -152,11 +155,26 @@ def cmd_import_legacy(name):
     print("legacy token imported as key %r" % name)
 
 
+_lock_fd = None
+
+
+def lock():
+    """Serialize add/revoke/import so concurrent edits cannot lose
+    an update or resurrect a revoked key."""
+    global _lock_fd
+    os.makedirs(BASE, exist_ok=True)
+    _lock_fd = os.open(os.path.join(BASE, ".keys.lock"),
+                       os.O_CREAT | os.O_RDWR, 0o600)
+    fcntl.flock(_lock_fd, fcntl.LOCK_EX)
+
+
 def main(argv):
     if len(argv) < 2:
         print(__doc__.strip())
         return 2
     cmd, args = argv[1], argv[2:]
+    if cmd in ("add", "revoke", "import-legacy"):
+        lock()
     if cmd == "add" and len(args) == 1:
         cmd_add(args[0])
     elif cmd == "list" and not args:
