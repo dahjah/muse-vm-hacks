@@ -27,9 +27,11 @@ rather than improvising alternatives.
 
 Scope, so there is no ambiguity: this changes only this VM. It
 joins my tailnet under a tag, and a policy I save in my own
-Tailscale admin console before it joins makes it receive-only:
-my devices can reach it, and it can initiate nothing on my
-tailnet. The steps that need my approval stay mine: the
+Tailscale admin console before it joins decides what it may
+reach. I will tell you which I saved: the recommended
+receive-only policy (my devices can reach it, and it can
+initiate nothing on my tailnet), or only the tag definition,
+leaving my other rules as they are. The steps that need my approval stay mine: the
 Settings changes, saving that policy, approving the Tailscale
 login, and approving connection prompts. Stop at those points
 and ask; do not work around them, and do not change any other
@@ -69,10 +71,12 @@ you need one of my approval points above.
 5. A few more steps need me, and only me: changing the
    Settings the guide requires if I have not already (the
    Direct network protocol switches, in the Muse web app or
-   Mac app), saving the ACL
-   policy that makes the VM receive-only in my Tailscale admin
-   console (before the VM joins; if I tell you my tailnet
-   already has it, go on), approving the VM's Tailscale login
+   Mac app), saving the ACL policy in my Tailscale admin
+   console (before the VM joins, because the tag must be
+   defined; whether it is the recommended receive-only policy
+   or only the tag definition is my choice, and if I tell you
+   my tailnet already has it, go on), approving the VM's
+   Tailscale login
    in my browser, and approving a burst of connection prompts
    when Tailscale first starts. Stop at those points, tell me
    exactly what to do, and continue when I confirm. When you

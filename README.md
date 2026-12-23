@@ -10,9 +10,11 @@ Give your Muse VM three things it doesn't ship with:
    a minimal client that cannot accept inbound connections. This
    installs the full upstream `tailscaled`, allowing SSH access
    to the VM from other devices on the same tailnet. The VM joins
-   under a tag, and a required ACL policy makes it receive-only:
-   your devices can reach it, and it can reach nothing on the
-   tailnet.
+   under a tag, so your tailnet policy decides what it can do.
+   The recommended policy makes it receive-only: your devices
+   can reach it, and it can reach nothing on the tailnet. If
+   you would rather the VM reach your tailnet, that is your
+   choice to make in the same policy (step 1).
 3. **An OpenAI-compatible API endpoint** (optional): the API
    Bridge module exposes this VM's Muse agent over an
    OpenAI-compatible chat completions API on the tailnet, so
@@ -30,17 +32,27 @@ Installation is performed by a Muse agent, not manually.
 You need a Muse VM you can chat with, and Tailscale signed in on the
 computer you will connect from.
 
-### Step 1. Save the Tailscale policy
+### Step 1. Decide what the VM may reach, and save the policy
 
-Do this first. The VM joins your tailnet with the tag `tag:muse`, and
-Tailscale refuses a tag that the policy does not define. Save the
-receive-only policy described under [Security](#security) below, in the
-Tailscale admin console under **Access controls**. With that policy
-your computers can reach the VM, and the VM can reach nothing on
-your tailnet; Tailscale runs the policy's `tests` on every save and
-refuses a policy that would let the VM out.
+The VM joins your tailnet with the tag `tag:muse`, and Tailscale
+refuses a tag that the policy does not define, so one small
+policy edit comes first, in the Tailscale admin console under
+**Access controls**. How much more than that is your choice:
 
-You do this step once. More VMs later join with the same tag.
+- **Recommended: receive-only.** Save the policy described
+  under [Security](#security) below. Your computers can reach
+  the VM, and the VM can reach nothing on your tailnet.
+  Tailscale runs the policy's `tests` on every save and refuses
+  a later edit that would let the VM out.
+- **VM may reach your tailnet.** Add only the `tagOwners`
+  definition of `tag:muse` from that policy and leave your
+  other rules as they are. The VM then has whatever access
+  those rules give it (under Tailscale's default policy, full
+  access). You can tighten this later; the tag is what makes
+  that a policy edit instead of a reinstall.
+
+Either way you do this step once. More VMs later join with the
+same tag and inherit the same choice.
 
 ### Step 2. Switch two Muse settings to Ask
 
@@ -75,7 +87,8 @@ not match the guide.
 1. It proposes a hostname for the VM on your tailnet, `muse-vm`
    by default. Keep it or give another, then confirm. Muse saves
    it on the VM and uses it from then on.
-2. It asks whether the policy is saved. Say yes.
+2. It asks whether the policy is saved. Say yes (either choice
+   from step 1 counts).
 3. It gives you a login link. Open it and approve the VM.
 4. A burst of "wants to connect" prompts appears. Approve them. The
    set is finite, and the prompts stop.
@@ -374,8 +387,8 @@ because the VM's gateway passes no UDP and relay-over-HTTPS is the
 available data path. Daemon state is stored in the home directory,
 so the node remains registered across reboots without re-login.
 
-Userspace mode adds no network interface, and under the required
-policy the VM initiates nothing on the tailnet. An optional module
+Userspace mode adds no network interface, and under the
+recommended policy the VM initiates nothing on the tailnet. An optional module
 (INSTALL.md section 12, off by default) lets the VM's programs
 reach other tailnet devices through `tailscaled`'s local proxies
 and an SSH setting, for tailnets whose policy deliberately allows
@@ -423,9 +436,9 @@ hidden in such text can be acted on. The initial key is generated
 randomly on the VM; there is no shared or documented default key.
 Give a device its own key to tell it apart or cut it off alone,
 revoke the initial key once you have, and be deliberate about
-which programs you point at the bridge. The receive-only policy
-below is what keeps the agent, whatever it is told, from reaching
-your other devices.
+which programs you point at the bridge. If you saved the
+recommended receive-only policy below, it is what keeps the
+agent, whatever it is told, from reaching your other devices.
 
 ## Security
 
@@ -436,7 +449,7 @@ Tailscale node key persists in `~/.local/state/tailscale/`; to
 revoke the VM's access permanently, delete the node in the
 Tailscale admin console or delete that state directory.
 
-### Required: apply the receive-only ACL policy
+### Recommended: the receive-only ACL policy
 
 The policy makes the VM a pure target: `tag:muse` appears as a
 source in no rule, so the VM can initiate nothing on the tailnet,
@@ -446,12 +459,17 @@ Tailscale enforces this outside the VM, so nothing running on the
 VM can lift it. The policy includes tests, so a later edit that
 breaks either property causes Tailscale to refuse the save.
 
-The policy is saved before the VM joins, because the VM joins
+The policy edit comes before the VM joins, because the VM joins
 with `--advertise-tags=tag:muse` and Tailscale refuses a tag the
-policy does not define. A VM that joined without the tag would be
-a normal tailnet member with the account owner's full access; the
-setup never does that, and the health check (`doctor.sh`) fails a
-node that does not carry the tag.
+policy does not define. The tag itself restricts nothing; it is
+the VM's identity, and the rest of the policy decides its access.
+A VM that joined without the tag would be a normal tailnet
+member under the account owner's identity, indistinguishable
+from the owner's own devices; the setup never does that, and the
+health check (`doctor.sh`) fails a node that does not carry the
+tag. Users who want the VM to reach their tailnet add only the
+`tagOwners` definition and keep their other rules; everything
+below is for the recommended receive-only choice.
 
 Several VMs use the same tag, each with its own hostname. The
 policy is written once: it covers every `tag:muse` device, and
@@ -520,7 +538,7 @@ both in one file. The steps, all taken from the example file:
    proves the VM can reach nothing, and what stops a later
    edit from undoing it.
 
-The property that must hold on either path, and the whole
+The property that makes either path receive-only, and the whole
 mechanism of the policy: `tag:muse` appears as a source in no
 rule anywhere.
 
@@ -540,7 +558,9 @@ and is a source in none, so after replacing the policy, or
 after merge step 2, it is cut off. Give each such tag grants
 of its own: one with your devices as the source and the tag
 as the destination, and one with the tag as the source for
-whatever it must reach. Do not add `tag:muse` as a source.
+whatever it must reach. Adding `tag:muse` as a source is the
+deliberate opt-out of receive-only; do it only for destinations
+you intend the VM to reach.
 
 ## Optional module: outbound tailnet access
 
@@ -549,10 +569,13 @@ whose policy deliberately lets a Muse VM initiate connections
 (for example, several VMs that should reach each other), this
 module installs local proxies in `tailscaled` and SSH settings
 that route through it. It changes nothing on its own: under the
-required receive-only policy every such connection still fails,
-because `tag:muse` is a source in no rule. Enabling it means
-editing that policy to name what the VM may reach, which gives
-up the receive-only property for exactly those destinations.
+recommended receive-only policy every such connection still
+fails, because `tag:muse` is a source in no rule. Enabling it
+means editing that policy to name what the VM may reach, which
+gives up the receive-only property for exactly those
+destinations. (If you chose the unrestricted policy in step 1,
+the module is what makes that access usable from programs on
+the VM.)
 INSTALL.md section 12 covers it.
 
 ## Translations

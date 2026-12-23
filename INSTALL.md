@@ -21,14 +21,17 @@ scope.
    do not have this screen): Settings > Permissions > Manage
    permissions > Direct network protocols, switch the required
    protocols from Deny to Ask (see §2).
-2. Save the §7 receive-only ACL policy in their Tailscale admin
-   console, **before** the VM joins: the node joins with
+2. Save the ACL policy in their Tailscale admin console,
+   **before** the VM joins: the node joins with
    `--advertise-tags=tag:muse`, and Tailscale refuses that tag until
-   the policy defines it. The policy is required, not optional; do not
-   join the VM without the tag. If their account already has the
-   policy saved (an earlier VM), it persists server-side and covers
-   this VM too; don't duplicate it. The README's Security section is
-   the user's step-by-step.
+   the policy defines it. How restrictive the policy is is the
+   user's choice: the recommended §7 receive-only policy, or only
+   the `tagOwners` definition with their other rules unchanged if
+   they want the VM to reach their tailnet. Either satisfies this
+   step; do not join the VM without the tag. If their account
+   already has the policy saved (an earlier VM), it persists
+   server-side and covers this VM too; don't duplicate it. The
+   README's Security section is the user's step-by-step.
 3. Approve the Tailscale login URL in their browser. Post the full
    link in chat the moment it appears; never wait for `up` to finish
    (§7).
@@ -402,7 +405,10 @@ rewrites its own log to the newest 2000 lines whenever it passes 5 MB.
 - The node joins as `tag:muse`, not as the user: the user approves
   the login, and from then on the node's identity is the tag and the
   policy below decides what it can do. `up` fails if the policy does
-  not define `tag:muse` yet, which is why the policy is saved first.
+  not define `tag:muse` yet, which is why the policy edit comes
+  first. The tag restricts nothing by itself; a user who saved only
+  the `tagOwners` definition has chosen whatever access their other
+  rules give the VM.
   Never run `up` without `--advertise-tags=tag:muse`: an untagged
   node joins under the user's own identity with the user's access to
   every device on the tailnet.
@@ -447,7 +453,7 @@ rewrites its own log to the newest 2000 lines whenever it passes 5 MB.
   only nearby regions makes the set smaller ("Fewer connection
   prompts" in README.md). Leaving the *Other UDP traffic* row on Deny
   silences the UDP class, which can never succeed here anyway.
-- **Required: the receive-only ACL policy.** The whole
+- **Recommended: the receive-only ACL policy.** The whole
   pattern is one idea: **tag:muse is a source in no rule**, so the VM
   can initiate nothing on the tailnet, while the owner's devices can
   reach it on port 22 (SSH) and port 8080 (the §11 bridge).
@@ -799,10 +805,9 @@ created again with `bridge-key add`.
 
 ## 12. Optional module: outbound tailnet access
 
-Off by default, and not part of the core setup. The core
-install is receive-only: under the §7 policy the VM can
-initiate nothing on the tailnet, and nothing in this section
-changes that on its own. This module is for a user who
+Off by default, and not part of the core setup. Under the
+recommended §7 policy the VM can initiate nothing on the
+tailnet, and nothing in this section changes that on its own. This module is for a user who
 deliberately wants the VM to reach named tailnet devices
 (several Muse VMs reaching each other, say) and is willing to
 edit the policy to allow exactly that, giving up the

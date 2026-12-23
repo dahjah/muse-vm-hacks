@@ -1,6 +1,10 @@
 {
-	// COMPLETE EXAMPLE POLICY, for a tailnet that holds only its
-	// owner's own devices, none of them tagged. If your tailnet
+	// COMPLETE EXAMPLE POLICY (the recommended receive-only
+	// choice), for a tailnet that holds only its owner's own
+	// devices, none of them tagged. If you would rather the VM
+	// reach your tailnet, add only the tagOwners definition
+	// below and keep your other rules; the rest of this file is
+	// the restriction. If your tailnet
 	// already has a policy with rules you rely on, do NOT paste this
 	// over it: replacing discards your existing rules. Merge the
 	// pieces instead; the README's Security section lists exactly

@@ -73,13 +73,13 @@ run_checks() {
   else
     fail "tailscale" "daemon not Running/online/healthy (INSTALL.md section 7)"
   fi
-  # The receive-only policy is written against tag:muse; a node
-  # without the tag is an ordinary tailnet member and the policy
-  # does not restrict it.
+  # The tailnet policy is written against tag:muse; a node
+  # without the tag joins under the owner's identity and no
+  # policy choice the user made applies to it.
   if printf '%s' "$TS" | python3 -c 'import json,sys; d=json.load(sys.stdin); sys.exit(0 if "tag:muse" in ((d.get("Self") or {}).get("Tags") or []) else 1)' 2>/dev/null; then
     pass "tailscale (node carries tag:muse)"
   else
-    fail "tailscale tag" "node does not carry tag:muse, so the receive-only policy does not apply to it (INSTALL.md section 7)"
+    fail "tailscale tag" "node does not carry tag:muse, so the tailnet policy does not apply to it (INSTALL.md section 7)"
   fi
   # Bridge server, when the module is enabled.
   if [ -f "$BRIDGE_FLAG" ]; then
