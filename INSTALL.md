@@ -471,9 +471,11 @@ rewrites its own log to the newest 2000 lines whenever it passes 5 MB.
   refuses to save the policy if a future edit breaks them. The
   complete example policy is `files/tailscale/policy.jsonc` in this
   repo. It is applied in the Tailscale admin console's policy
-  editor by merging the fragments it is made of, never by
-  wholesale replacement, so an existing policy's rules are never
-  discarded. One thing the merge must
+  editor by merging the fragments it is made of, so an existing
+  policy's rules are never discarded. Wholesale replacement is
+  acceptable only after verifying the existing policy is the
+  untouched default (allow-all plus the default SSH check rule,
+  nothing of the user's own). One thing the merge must
   change: a rule with `"src": ["*"]`, in `acls` or `grants`.
   Tailscale's default allow rule is one, and `*` includes tagged
   devices, so it has to become `"autogroup:member"`; with `*` left

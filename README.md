@@ -480,13 +480,22 @@ Several VMs use the same tag, each with its own hostname. The
 policy is written once: it covers every `tag:muse` device.
 
 To apply it, you work in the Tailscale admin console, under
-**Access Controls** (the policy editor). Always merge into
-your existing policy; never replace it wholesale. The
-complete example policy is
-[files/tailscale/policy.jsonc](files/tailscale/policy.jsonc),
-and the steps below take the pieces from it. Merging adds
-entries and changes one thing: a rule whose source is `"*"`.
-A policy may hold an
+**Access Controls** (the policy editor). The complete example
+policy is
+[files/tailscale/policy.jsonc](files/tailscale/policy.jsonc).
+
+**If your policy is the untouched Tailscale default** — verify
+first: the only active rules are the allow-all entry
+(`"src": ["*"]`) and the default SSH check rule
+(`autogroup:member` to `autogroup:self`), with no groups, tags,
+or rules of your own — there is nothing to lose, and you may
+replace it wholesale with the contents of that file, replacing
+`your-own-login@example.com` in its `tests` section with your
+own Tailscale login in both places. If anything else is in
+there, merge instead.
+
+**Merging** adds entries and changes one thing: a rule whose
+source is `"*"`. A policy may hold an
 `acls` section, a `grants` section, or both; Tailscale accepts
 both in one file. The steps, all taken from the example file:
 
