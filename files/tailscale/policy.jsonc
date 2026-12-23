@@ -5,9 +5,9 @@
 	// untouched Tailscale default (allow-all plus the default SSH
 	// check rule, nothing of your own); otherwise merge the
 	// pieces, per the README's Security section. If you would
-	// rather the VM reach your tailnet, add only the tagOwners
-	// definition below and keep your other rules; the rest of
-	// this file is the restriction.
+	// rather not edit your policy at all, join the VM untagged
+	// under your own identity instead (README step 1); this
+	// file is only for the tagged, restricted choice.
 	//
 	// tag:muse is a source only to tag:muse itself: Muse VMs can
 	// reach each other, and nothing else on the tailnet. Tailscale

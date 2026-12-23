@@ -22,18 +22,21 @@ scope.
    permissions > Direct network protocols, turn on the required
    protocol toggles (see §2).
 2. Decide the ACL policy with the user, **before** the VM joins.
-   The node joins with `--advertise-tags=tag:muse`. How restrictive
-   the policy is is the user's choice: the recommended §7
-   policy saved in their Tailscale admin console, or only the
-   `tagOwners` definition with their other rules unchanged
-   (the permissive choice: the VM can reach their tailnet
-   under the default policy). The tag definition is the
-   minimum either way: Tailscale refuses authorization for an
-   undefined tag ("requested tags [tag:muse] are invalid or
-   not permitted", verified on a fresh tailnet 2026-12-23), so
-   there is no no-edit path. Do not join the VM without the
-   tag, and do not insist on more restriction than the user
-   chose. If their account
+   Two choices. Recommended: the §7 policy saved in their
+   Tailscale admin console, and the node joins with
+   `--advertise-tags=tag:muse`. No policy edit: the node joins
+   untagged under the user's own identity, reaches whatever
+   their devices reach, and SSH works under the default
+   policy; state the tradeoffs (acts as the user, key expiry
+   applies). There is no middle option: a tagged VM needs the
+   tag defined and an SSH rule, so tagging still means policy
+   edits (verified on a fresh tailnet 2026-12-23: undefined
+   tag refused at authorization, tagged node then needed an
+   `ssh` rule). Record the choice before joining:
+   `mkdir -p ~/.config/vm-tailscale && echo tagged|untagged >
+   ~/.config/vm-tailscale/policy-choice`. The doctor verifies
+   the node matches it. Do not insist on more restriction
+   than the user chose. If their account
    already has the policy saved (an earlier VM), it persists
    server-side and covers this VM too; don't duplicate it. The
    README's Security section is the user's step-by-step.
@@ -391,9 +394,10 @@ rewrites its own log to the newest 2000 lines whenever it passes 5 MB.
     setsid /home/hatch/bin/tailscaled --tun=userspace-networking \
       --statedir=/home/hatch/.local/state/tailscale \
       >/home/hatch/.local/state/tailscale/tailscaled.log 2>&1 &
+  # Recommended (tagged) choice adds: --advertise-tags=tag:muse
+  # No-policy-edit (untagged) choice omits that flag entirely.
   setsid /home/hatch/bin/tailscale up --ssh \
     --hostname="$(cat /home/hatch/.config/vm-tailscale/hostname)" \
-    --advertise-tags=tag:muse \
     >/home/hatch/.local/state/tailscale/up.log 2>&1 &
   ```
 - **Show the login link to the user at once.** `up` keeps running
@@ -407,16 +411,14 @@ rewrites its own log to the newest 2000 lines whenever it passes 5 MB.
   user says it is approved, check `BackendState: Running`. If `up.log`
   shows an error instead of a link (for example, the tag is not
   defined), stop and report it.
-- The node joins as `tag:muse`, not as the user: the user approves
-  the login, and from then on the node's identity is the tag and the
-  policy below decides what it can do. `up` fails if the policy does
-  not define `tag:muse` yet, which is why the policy edit comes
-  first. The tag restricts nothing by itself; a user who saved only
-  the `tagOwners` definition has chosen whatever access their other
-  rules give the VM.
-  Never run `up` without `--advertise-tags=tag:muse`: an untagged
-  node joins under the user's own identity with the user's access to
-  every device on the tailnet.
+- Identity follows the recorded choice (§0). Tagged: the node
+  joins as `tag:muse`, not as the user, and the policy below
+  decides what it can do; `up` fails if the policy does not
+  define `tag:muse` yet, which is why the policy edit comes
+  first. Untagged: omit `--advertise-tags` and the node joins
+  under the user's own identity with the user's access to every
+  device on the tailnet, no policy edit needed. Never mix them:
+  the flag's presence must match `policy-choice`.
 - The hostname is the one the user confirmed in §0, read from
   `/home/hatch/.config/vm-tailscale/hostname`. Several VMs on one
   tailnet each take their own hostname and all carry the same tag,
@@ -483,7 +485,7 @@ rewrites its own log to the newest 2000 lines whenever it passes 5 MB.
   in place the policy's tests fail and Tailscale refuses the save.
   (The user's step-by-step
   is in the README's Security section.) The doctor (§9) fails a node
-  that does not carry `tag:muse`.
+  whose tag state does not match the recorded choice.
 
 
 ## 8. Expected end state (example values; yours will differ)
@@ -494,7 +496,8 @@ expect the same *shape*, not the same values):
 - Nix working (`nix --version` prints a version); tailscale installed in the profile.
 - Hook `nix-boot-trigger` enabled, polling every 5 s; marker present.
 - tailscaled running with autostart enabled (§7); node online, Health
-  `[]` (no DERP or ACL warnings), carrying `tag:muse`.
+  `[]` (no DERP or ACL warnings), tag state matching the recorded
+  choice (`tag:muse` under the recommended choice).
 - Platform Tailscale shim: unused, not connected.
 
 This state is asserted mechanically by
@@ -527,9 +530,10 @@ What the doctor cannot fix, in the order it will matter:
    chat at once as §7 says, and the user approves it in a browser.
 5. The ACL policy lives in the user's Tailscale
    account (server-side) and survives; the doctor's tailscale
-   layer confirms Health is `[]` and that the node carries
-   `tag:muse`. A node without the tag is rejoined with the command
-   in item 4, never left as it is.
+   layer confirms Health is `[]` and that the node's tag state
+   matches `~/.config/vm-tailscale/policy-choice`. A mismatch is
+   rejoined with the command in item 4 (flag per the recorded
+   choice), never left as it is.
 
 ## 10. Known quirks: taint markers
 

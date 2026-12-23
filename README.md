@@ -34,26 +34,29 @@ computer you will connect from.
 
 ### Step 1. Decide what the VM may reach, and save the policy
 
-The VM joins your tailnet with the tag `tag:muse`, and Tailscale
-refuses a tag that the policy does not define, so one small
-policy edit comes first, in the Tailscale admin console under
-**Access controls**. How much more than that is your choice:
+Two choices:
 
-- **Recommended.** Save the policy described under
-  [Security](#security) below. Your computers can reach the
-  VM, Muse VMs can reach each other, and the VM can reach
-  nothing else on your tailnet.
-  Tailscale runs the policy's `tests` on every save and refuses
-  a later edit that would let the VM reach your devices.
-- **VM may reach your tailnet.** Add only the `tagOwners`
-  definition of `tag:muse` from that policy and leave your
-  other rules as they are. The VM then has whatever access
-  those rules give it (under Tailscale's default policy, full
-  access). You can tighten this later; the tag is what makes
-  that a policy edit instead of a reinstall.
+- **Recommended: tagged and restricted.** Save the policy
+  described under [Security](#security) below, in the
+  Tailscale admin console under **Access controls**, before
+  the VM joins. Your computers can reach the VM, Muse VMs
+  can reach each other, and the VM can reach nothing else on
+  your tailnet. Tailscale runs the policy's `tests` on every
+  save and refuses a later edit that would let the VM reach
+  your devices. More VMs later join with the same tag and
+  inherit the same choice.
+- **No policy edit: untagged.** Skip this step entirely. The
+  VM joins under your own identity, like another of your
+  computers: it can reach everything your devices can, SSH
+  works under the default policy, and nothing needs saving.
+  The tradeoffs: the VM acts as you on the tailnet, and
+  untagged nodes are subject to key expiry where tagged ones
+  are not. Switching to the recommended choice later means
+  saving the policy and rejoining the VM with the tag.
 
-Either way you do this step once. More VMs later join with the
-same tag and inherit the same choice.
+There is no middle option: a tagged VM needs the tag defined
+in the policy and an SSH rule for it, so tagging without the
+policy edit still means editing the policy.
 
 ### Step 2. Turn on two Muse settings
 
@@ -447,9 +450,12 @@ agent, whatever it is told, from reaching your other devices.
 
 ## Security
 
-The VM joins the tailnet as `tag:muse`, not under the account
-owner's identity: you approve its login, and from then on the tag
-is its identity and the policy below decides what it can do. The
+Under the recommended choice the VM joins the tailnet as
+`tag:muse`, not under the account owner's identity: you approve
+its login, and from then on the tag is its identity and the
+policy below decides what it can do. Under the no-policy-edit
+choice it joins untagged under your identity instead, and this
+section does not apply. The
 Tailscale node key persists in `~/.local/state/tailscale/`; to
 revoke the VM's access permanently, delete the node in the
 Tailscale admin console or delete that state directory.
@@ -468,13 +474,12 @@ The policy edit comes before the VM joins, because the VM joins
 with `--advertise-tags=tag:muse` and Tailscale refuses a tag the
 policy does not define. The tag itself restricts nothing; it is
 the VM's identity, and the rest of the policy decides its access.
-A VM that joined without the tag would be a normal tailnet
-member under the account owner's identity, indistinguishable
-from the owner's own devices; the setup never does that, and the
-health check (`doctor.sh`) fails a node that does not carry the
-tag. Users who want the VM to reach their tailnet add only the
-`tagOwners` definition and keep their other rules; everything
-below is for the recommended choice.
+A VM that joined without the tag is a normal tailnet member
+under the account owner's identity, indistinguishable from the
+owner's own devices; that is the no-policy-edit choice, made
+deliberately. The health check (`doctor.sh`) verifies the node
+matches the recorded choice either way. Everything below is
+for the recommended choice.
 
 Several VMs use the same tag, each with its own hostname. The
 policy is written once: it covers every `tag:muse` device.

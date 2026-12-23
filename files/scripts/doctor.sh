@@ -73,13 +73,21 @@ run_checks() {
   else
     fail "tailscale" "daemon not Running/online/healthy (INSTALL.md section 7)"
   fi
-  # The tailnet policy is written against tag:muse; a node
-  # without the tag joins under the owner's identity and no
-  # policy choice the user made applies to it.
+  # Identity must match the user's recorded choice
+  # (~/.config/vm-tailscale/policy-choice: tagged|untagged).
+  # No file means a pre-choice install, which was tagged.
+  CHOICE=$(cat /home/hatch/.config/vm-tailscale/policy-choice 2>/dev/null || echo tagged)
   if printf '%s' "$TS" | python3 -c 'import json,sys; d=json.load(sys.stdin); sys.exit(0 if "tag:muse" in ((d.get("Self") or {}).get("Tags") or []) else 1)' 2>/dev/null; then
+    TAGGED=1
+  else
+    TAGGED=0
+  fi
+  if [ "$CHOICE" = untagged ] && [ "$TAGGED" = 0 ]; then
+    pass "tailscale (untagged, owner's identity, no policy edit)"
+  elif [ "$CHOICE" = tagged ] && [ "$TAGGED" = 1 ]; then
     pass "tailscale (node carries tag:muse)"
   else
-    fail "tailscale tag" "node does not carry tag:muse, so the tailnet policy does not apply to it (INSTALL.md section 7)"
+    fail "tailscale tag" "recorded choice is $CHOICE but node tagged=$TAGGED (INSTALL.md section 7)"
   fi
   # Bridge server, when the module is enabled.
   if [ -f "$BRIDGE_FLAG" ]; then
