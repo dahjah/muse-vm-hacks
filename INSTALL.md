@@ -127,13 +127,20 @@ misbehaves, §4's fallback procedure is the manual path.
 dry-run both marker branches, enable it. Done when the hook log shows one
 recovery poll followed by short silent polls.
 
-**Phase E: Tailscale:** confirm with the user that the §7 ACL policy
-is saved (step 2 above), then start the daemon and run `up` exactly as
+**Phase E: Tailscale:** confirm the recorded policy choice
+(step 2 above; under the recommended choice the §7 policy is
+saved first), then start the daemon and run `up` exactly as
 in §7, and post the full login URL in chat the moment it appears;
 never wait for `up` to finish (step 3 above).
-Afterwards verify
-`tailscale status --json` shows `BackendState: Running`, `Online: true`,
-`Health: []`, and `tag:muse` in `Self.Tags`. Compare the first label
+Afterwards verify in this order: `BackendState: Running` and
+`Online: true`; tag state matching the recorded choice; a
+source peer visible in `Peer`; only then `Health: []`. On the
+first node in an otherwise empty tailnet, an SSH health
+warning is expected until a member device joins, even with a
+correct SSH rule: no source peer exists yet. Do not diagnose
+SSH policy from Health before a peer is visible, and do not
+edit ACLs for it. Peer existence in the netmap is what
+matters, not peer online state. Compare the first label
 of `Self.DNSName` with the saved hostname; if they differ, tell the
 user the name the VM actually got, and change nothing on your own.
 Done means the user can `ssh root@<hostname>` from their own
@@ -533,7 +540,8 @@ What the doctor cannot fix, in the order it will matter:
    layer confirms Health is `[]` and that the node's tag state
    matches `~/.config/vm-tailscale/policy-choice`. A mismatch is
    rejoined with the command in item 4 (flag per the recorded
-   choice), never left as it is.
+   choice), never left as it is. An SSH health warning with no
+   peers visible means add a member peer first, not edit ACLs.
 
 ## 10. Known quirks: taint markers
 
