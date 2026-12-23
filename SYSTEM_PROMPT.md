@@ -41,7 +41,7 @@ step it was, and wait for me to confirm before continuing.
    ~/muse-vm-hacks (if it is already cloned, run git fetch
    --tags in the existing copy instead). Then check out
    exactly this release tag, and use the files of no other:
-   git -C ~/muse-vm-hacks checkout --detach v1.0.0
+   git -C ~/muse-vm-hacks checkout --detach v1.1.0
    If that command fails, stop and tell me.
 2. Read INSTALL.md in that repo, in full, before running
    anything. Audit the scripts it tells you to run against
@@ -96,7 +96,7 @@ asking you to add the optional API Bridge module from that
 repository, following INSTALL.md section 11 exactly.
 
 1. Use the existing clone at ~/muse-vm-hacks (clone and check
-   out the release tag v1.0.0 first if it is missing, as in
+   out the release tag v1.1.0 first if it is missing, as in
    the core setup). Read INSTALL.md section 11 in full
    before running anything, and audit the scripts it tells
    you to run against what the guide says they do; if they do
