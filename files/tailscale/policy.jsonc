@@ -69,7 +69,7 @@
 		// owner's devices.
 		{
 			"src":  "tag:muse",
-			"deny": ["tag:muse:22", "your-own-login@example.com:22"],
+			"deny": ["tag:muse:22", "tag:muse:8080", "your-own-login@example.com:22", "your-own-login@example.com:8080"],
 		},
 	],
 }

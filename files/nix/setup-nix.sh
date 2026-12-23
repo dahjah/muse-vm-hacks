@@ -74,17 +74,19 @@ mountpoint -q /nix || mount --bind "$BACKING" /nix
 # Fetch the pinned installer and run it only if it matches the pin.
 # A failed download or a checksum mismatch stops here with nothing
 # installed.
-if ! curl -fsSL "$NIX_INSTALL_URL" -o /tmp/nix-install.sh; then
-  rm -f /tmp/nix-install.sh
+NIX_INSTALL_TMP=$(mktemp)
+if ! curl -fsSL --max-time 120 "$NIX_INSTALL_URL" -o "$NIX_INSTALL_TMP"; then
+  rm -f "$NIX_INSTALL_TMP"
   echo "setup-nix.sh: could not download the Nix $NIX_VERSION installer from $NIX_INSTALL_URL; nothing was installed" >&2
   exit 1
 fi
-if ! echo "$NIX_INSTALL_SHA256  /tmp/nix-install.sh" | sha256sum -c - >/dev/null; then
-  rm -f /tmp/nix-install.sh
+if ! echo "$NIX_INSTALL_SHA256  $NIX_INSTALL_TMP" | sha256sum -c - >/dev/null; then
+  rm -f "$NIX_INSTALL_TMP"
   echo "setup-nix.sh: the Nix $NIX_VERSION installer failed its checksum; nothing was installed" >&2
   exit 1
 fi
-sh /tmp/nix-install.sh --no-daemon --yes || true
+sh "$NIX_INSTALL_TMP" --no-daemon --yes || true
+rm -f "$NIX_INSTALL_TMP"
 # The store path of the pinned release: the one named
 # <hash>-nix-<NIX_VERSION> that holds a runnable nix-env.
 NIXBIN=

@@ -17,13 +17,15 @@ FAILS=0
 pass() { printf 'PASS  %s\n' "$1"; }
 fail() { printf 'FAIL  %s: %s\n' "$1" "$2"; FAILS=$((FAILS + 1)); }
 BRIDGE_FLAG=/home/hatch/.config/vm-api-bridge/autostart
+OUTBOUND_FLAG=/home/hatch/.config/vm-tailscale/outbound
 
 run_checks() {
   FAILS=0
   # Layout: every installed file matches the repo.
   if [ -x /home/hatch/scripts/install-files.sh ]; then
     extra=""
-    [ -f "$BRIDGE_FLAG" ] && extra="--with-bridge"
+    [ -f "$BRIDGE_FLAG" ] && extra="$extra --with-bridge"
+    [ -f "$OUTBOUND_FLAG" ] && extra="$extra --with-tailnet-outbound"
     if /home/hatch/scripts/install-files.sh --check $extra >/dev/null 2>&1; then
       pass "layout (installed files match the install manifest)"
     else

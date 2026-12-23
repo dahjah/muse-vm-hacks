@@ -47,7 +47,15 @@ if [ -f "$OUTBOUND_FLAG" ] && [ -f /home/hatch/.ssh/tailnet.conf ] && [ -d /etc/
   else
     log "cannot write $SSH_INC"
   fi
+elif [ ! -f "$OUTBOUND_FLAG" ] && [ "$(cat "$SSH_INC" 2>/dev/null)" = "$SSH_LINE" ]; then
+  # Module off: remove the include we wrote, so disabling undoes it.
+  rm -f "$SSH_INC" 2>/dev/null && log "removed $SSH_INC (outbound module off)"
 fi
+# The proxies are daemon start flags, so toggling the module on a
+# running daemon takes effect only at its next restart. Record the
+# state the daemon was started with and log once when they differ.
+OUTBOUND_STATE="$STATE/outbound-applied"
+outbound_now=0; [ -f "$OUTBOUND_FLAG" ] && outbound_now=1
 
 # The profile binaries point into /nix; make sure the store is mounted
 # (normally nixwrap already did this before calling us).
@@ -81,11 +89,19 @@ if ! pgrep -f 'nix-profile/bin/tailscale[d]' >/dev/null; then
       setsid "$TSD" --tun=userspace-networking --statedir="$STATE" \
         >>"$STATE/tailscaled.log" 2>&1 9>&- &
   fi
+  printf '%s\n' "$outbound_now" > "$OUTBOUND_STATE" 2>/dev/null || true
   log "tailscaled started"
   for _ in $(seq 1 15); do
     sleep 1
     [ "$(backend)" != "NoState" ] && break
   done
+fi
+
+if pgrep -f 'nix-profile/bin/tailscale[d]' >/dev/null && \
+   [ -f "$OUTBOUND_STATE" ] && [ "$(cat "$OUTBOUND_STATE" 2>/dev/null)" != "$outbound_now" ] && \
+   [ "$(cat "$STATE/outbound-notified" 2>/dev/null)" != "$outbound_now" ]; then
+  log "outbound module toggled; proxies change only when tailscaled restarts"
+  printf '%s\n' "$outbound_now" > "$STATE/outbound-notified" 2>/dev/null || true
 fi
 
 ST="$(backend)"

@@ -86,7 +86,8 @@ place_nixwrap() {
     return
   fi
   if [ ! -f "$dest" ]; then
-    cp "$src" "$dest"; chmod 755 "$dest"; say "installed $dest"; record "$dest"; return
+    tmp="$dest.tmp.$$"; cp "$src" "$tmp"; chmod 755 "$tmp"; mv "$tmp" "$dest"
+    say "installed $dest"; record "$dest"; return
   fi
   region=$(mktemp); merged=$(mktemp)
   sed -n '/^# BEGIN local-only/,/^# END local-only/p' "$dest" > "$region"
@@ -98,9 +99,9 @@ place_nixwrap() {
   # hash_nixwrap is called directly because hash_of normalizes only
   # the destination path and would hash the temp merged file raw.
   if [ "$(hash_nixwrap "$merged")" = "$(hash_nixwrap "$dest")" ]; then
-    say "ok       $dest"
+    chmod 755 "$dest"; say "ok       $dest"
   else
-    cp "$merged" "$dest"; chmod 755 "$dest"
+    tmp="$dest.tmp.$$"; cp "$merged" "$tmp"; chmod 755 "$tmp"; mv "$tmp" "$dest"
     say "updated  $dest (local-only block preserved)"
   fi
   rm -f "$region" "$merged"
@@ -120,12 +121,14 @@ place() {
   fi
   if [ ! -f "$src" ]; then say "ERROR    source missing: $src"; FAIL=1; return; fi
   mkdir -p "$(dirname "$dest")"
-  if [ ! -f "$dest" ]; then
-    cp "$src" "$dest"; chmod "$mode" "$dest"; say "installed $dest"
-  elif cmp -s "$src" "$dest"; then
-    say "ok       $dest"
+  existed=0; [ -f "$dest" ] && existed=1
+  if [ "$existed" = 1 ] && cmp -s "$src" "$dest"; then
+    chmod "$mode" "$dest"; say "ok       $dest"
   else
-    cp "$src" "$dest"; chmod "$mode" "$dest"; say "updated  $dest"
+    # Write to a temp file and rename: replacing a script in place
+    # truncates the inode a running poll may be executing.
+    tmp="$dest.tmp.$$"; cp "$src" "$tmp"; chmod "$mode" "$tmp"; mv "$tmp" "$dest"
+    if [ "$existed" = 1 ]; then say "updated  $dest"; else say "installed $dest"; fi
   fi
   record "$dest"
 }
@@ -185,7 +188,16 @@ if [ "$BRIDGE" = 1 ]; then
   flag /home/hatch/.config/vm-api-bridge/autostart
 fi
 
-if [ "$CHECK" = 0 ]; then mv "$MTMP" "$MANIFEST"; say "manifest written to $MANIFEST"; fi
+if [ "$CHECK" = 0 ]; then
+  # Preserve manifest entries for files this run did not place
+  # (e.g. bridge files on a core-only rerun); replacing the
+  # manifest wholesale made doctor report them UNRECORDED.
+  if [ -f "$MANIFEST" ]; then
+    awk 'NR==FNR { placed[$3]=1; next } $1=="file" && !($3 in placed)' \
+      "$MTMP" "$MANIFEST" >> "$MTMP"
+  fi
+  mv "$MTMP" "$MANIFEST"; say "manifest written to $MANIFEST"
+fi
 if [ "$FAIL" = 0 ]; then
   say "install-files: all files in place"
 else
