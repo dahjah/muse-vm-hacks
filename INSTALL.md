@@ -17,7 +17,7 @@ the scripts do not match this guide, or a step would leave that
 scope.
 
 **Steps only the user can do: ask for them, never work around them:**
-1. In the Muse web app or the Mac app (the iPhone and Android apps
+1. In the Muse web app or the desktop app (the iPhone and Android apps
    do not have this screen): Settings > Permissions > Manage
    permissions > Direct network protocols, turn on the required
    protocol toggles (see §2).
@@ -142,9 +142,9 @@ recurring job is not to be surprised by it.
   - `/` = overlay, 7.5 GB, upper layer in `/run/hatch/overlay/upper` (tmpfs). **Everything outside home is wiped on every cell restart**: `/etc`, `/root`, `/nix` mount point, `/tmp`, `/run`.
 - Initially nothing listening; no sshd (client only).
 
-## 2. Settings only the user can change (Muse web app or Mac app)
+## 2. Settings only the user can change (Muse web app or desktop app)
 
-- **Settings > Permissions > Manage permissions > Direct network protocols**, in the Muse web app or the Mac app (which shows the web app; the iPhone and Android apps do not have this screen). Settings opens from the menu icon at the bottom of the left rail. Each protocol is a toggle switch (Outbound SSH; Outgoing email (SMTP); Email mailbox access (IMAP, POP3); Database connections; File transfer (FTP); External DNS lookups; Other TCP connections; Other UDP traffic). Every toggle starts off, which refuses the protocol; on lets the assistant ask for approval per connection, except for External DNS lookups, where on is a standing permission with no per-lookup prompt. Required for this setup, turned on: **Other TCP connections** (the Tailscale control plane and its DERP relays are direct TCP connections) and **External DNS lookups** (tailscaled resolves the control and relay hostnames itself). Not needed: the SMTP, IMAP/POP3, database, and FTP rows. Other UDP traffic cannot succeed through this gateway at all, so it can stay off. Outbound SSH is needed only if the agent itself makes SSH connections (for example, git over SSH).
+- **Settings > Permissions > Manage permissions > Direct network protocols**, in the Muse web app or the desktop app (which shows the web app; the iPhone and Android apps do not have this screen). Settings opens from the menu icon at the bottom of the left rail. Each protocol is a toggle switch (Outbound SSH; Outgoing email (SMTP); Email mailbox access (IMAP, POP3); Database connections; File transfer (FTP); External DNS lookups; Other TCP connections; Other UDP traffic). Every toggle starts off, which refuses the protocol; on lets the assistant ask for approval per connection, except for External DNS lookups, where on is a standing permission with no per-lookup prompt. Required for this setup, turned on: **Other TCP connections** (the Tailscale control plane and its DERP relays are direct TCP connections) and **External DNS lookups** (tailscaled resolves the control and relay hostnames itself). Not needed: the SMTP, IMAP/POP3, database, and FTP rows. Other UDP traffic cannot succeed through this gateway at all, so it can stay off. Outbound SSH is needed only if the agent itself makes SSH connections (for example, git over SSH).
 - Approvals are per single IP:port ("Always allow" covers only that destination). There is **no auto-approve**. Only the user can approve; the agent cannot. Prompt cards attribute the request to "your assistant", the VM has no network identity separate from the agent runtime, so daemon traffic (e.g. tailscaled's) is presented as the agent's. Leaving *Other UDP traffic* off refuses the UDP class (which cannot succeed through this gateway anyway) and shrinks prompt volume; the TCP set (control plane + DERP map) is finite and saturates via per-IP approvals.
 
 ## 3. Network/gateway behavior
@@ -507,7 +507,7 @@ package) and then re-checks.
 What the doctor cannot fix, in the order it will matter:
 
 1. Settings > Permissions > Manage permissions > Direct network
-   protocols, in the web app or the Mac app: turn on the required
+   protocols, in the web app or the desktop app: turn on the required
    protocol toggles (§2; user only, the agent cannot).
 2. Store gone entirely (the doctor's nix layer fails and
    `--fix` cannot help): run `~/workspace/nix/setup-nix.sh`,

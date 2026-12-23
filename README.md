@@ -57,7 +57,7 @@ same tag and inherit the same choice.
 ### Step 2. Turn on two Muse settings
 
 This screen is only in the Muse web app (in a browser on a computer)
-and the Mac app. The iPhone and Android apps do not have it.
+and the desktop app. The iPhone and Android apps do not have it.
 
 1. Open Settings from the menu icon at the bottom of the left rail.
 2. Go to **Permissions > Manage permissions > Direct network

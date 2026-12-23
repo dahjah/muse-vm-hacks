@@ -71,7 +71,7 @@ you need one of my approval points above.
 5. A few more steps need me, and only me: changing the
    Settings the guide requires if I have not already (the
    Direct network protocol switches, in the Muse web app or
-   Mac app), saving the ACL policy in my Tailscale admin
+   desktop app), saving the ACL policy in my Tailscale admin
    console (before the VM joins, because the tag must be
    defined; whether it is the recommended receive-only policy
    or only the tag definition is my choice, and if I tell you
