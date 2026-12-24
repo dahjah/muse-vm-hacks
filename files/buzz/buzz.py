@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Minimal Buzz (Block, Nostr-relay workspace) client for Muse.
 
-Optional module of muse-vm-hacks; see INSTALL.md section 13.
+Optional module of muse-vm-hacks; see INSTALL.md section 14.
 Auth: the agent's own Nostr keypair. HTTP bridge with NIP-98 signed
 requests. Pure standard library; transport shells out to curl.
 

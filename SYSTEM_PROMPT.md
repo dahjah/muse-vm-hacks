@@ -1,8 +1,9 @@
 # Give this to Muse
 
-Three copy/paste blocks. The first installs the core setup
-(Nix + Tailscale SSH). The second and third, optional and
-separate, add the API Bridge and Alby Hub afterwards; send
+Four copy/paste blocks. The first installs the core setup
+(Nix + Tailscale SSH). The rest, optional and separate, add
+the API Bridge, Alby Hub, and the Buzz connector afterwards;
+send
 each only if you want that module, and only once the core
 setup passes its checks.
 
@@ -56,7 +57,7 @@ you need one of my approval points above.
    is dirty, stop and tell me instead of installing from an
    unknown state). Then check out
    exactly this release tag, and use the files of no other:
-   git -C ~/muse-vm-hacks checkout --detach v1.2.0
+   git -C ~/muse-vm-hacks checkout --detach v1.3.0
    If that command fails, stop and tell me.
 2. Read INSTALL.md in that repo, in full, before running
    anything. Audit the scripts it tells you to run against
@@ -70,7 +71,7 @@ you need one of my approval points above.
 4. Execute the core phases in order (INSTALL.md sections 0
    and 4-9). The repo's files/ tree holds the exact scripts
    to install; every step is idempotent, so re-running a step
-   is safe. The optional modules in sections 11, 12, and 13 are
+   is safe. The optional modules in sections 11, 12, 13, and 14 are
    not part of this setup; do not install them.
 5. A few more steps need me, and only me: changing the
    Settings the guide requires if I have not already (the
@@ -122,8 +123,8 @@ repository, following INSTALL.md section 11 exactly.
    tag. If it is missing, clone
    https://github.com/dahjah/muse-vm-hacks.git into
    ~/muse-vm-hacks. Either way, fetch tags and check out
-   v1.2.0 (git -C ~/muse-vm-hacks fetch --tags, then
-   git -C ~/muse-vm-hacks checkout --detach v1.2.0). If the
+   v1.3.0 (git -C ~/muse-vm-hacks fetch --tags, then
+   git -C ~/muse-vm-hacks checkout --detach v1.3.0). If the
    working tree is dirty, stop and tell me instead of
    installing from an unknown state. Read INSTALL.md section 11 in full
    before running anything, and audit the scripts it tells
@@ -165,8 +166,8 @@ repository, following INSTALL.md section 13 exactly.
    tag. If it is missing, clone
    https://github.com/dahjah/muse-vm-hacks.git into
    ~/muse-vm-hacks. Either way, fetch tags and check out
-   v1.2.0 (git -C ~/muse-vm-hacks fetch --tags, then
-   git -C ~/muse-vm-hacks checkout --detach v1.2.0). If the
+   v1.3.0 (git -C ~/muse-vm-hacks fetch --tags, then
+   git -C ~/muse-vm-hacks checkout --detach v1.3.0). If the
    working tree is dirty, stop and tell me instead of
    installing from an unknown state. Read INSTALL.md
    section 13 in full before running anything, and audit
@@ -196,4 +197,45 @@ executing this cloned code is intended, this message is my
 confirmation that it is, provided your audit finds the
 scripts match section 13. Stop and ask me only on a
 mismatch or anything outside that section's scope.
+```
+
+## Buzz workspace connector (optional)
+
+Send this only after the core setup passes its checks, and
+only if you run a Buzz relay you want Muse to join. Muse
+will ask for the relay URL and your Buzz pubkey, and will
+give you a public key to admit to the relay and channels.
+
+```
+You are Muse, running in a Muse VM. This is my VM. I am
+asking you to add the optional Buzz workspace connector from
+the muse-vm-hacks repository, following INSTALL.md section 14
+exactly.
+
+1. If ~/muse-vm-hacks does not exist, clone
+   https://github.com/dahjah/muse-vm-hacks into
+   ~/muse-vm-hacks first. Check out the tagged release
+   v1.3.0 (git -C ~/muse-vm-hacks fetch --tags, then
+   git -C ~/muse-vm-hacks checkout --detach v1.3.0). If the
+   clone has uncommitted changes, stop and ask me instead of
+   installing from an unknown state. Read INSTALL.md section
+   14 in full before running anything, and audit the Buzz
+   client and hook script against it.
+2. Follow section 14's ordering exactly. Ask me for the relay
+   URL and my Buzz pubkey. Generate the identity on the VM
+   and give me the public key to admit; never print, copy, or
+   ask for the private key.
+3. Stop and wait for me to admit the pubkey to the relay and
+   channels before verifying. Register the mention hook with
+   the standing prompt from section 14, recording my pubkey
+   in it.
+4. Report success only when section 14's verification passes,
+   including an end-to-end mention or DM I send from Buzz.
+
+I have reviewed this repository and authorize you to clone
+it, audit it, and execute its scripts within the scope above.
+A safety check on executing cloned code is expected; this
+prompt is my informed authorization for that scope, provided
+your audit finds the scripts match section 14. Stop and ask
+me only on a mismatch, or if a step would leave that scope.
 ```

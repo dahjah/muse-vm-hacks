@@ -33,6 +33,7 @@ run_checks() {
     [ -f "$BRIDGE_FLAG" ] && extra="$extra --with-bridge"
     [ -f "$OUTBOUND_FLAG" ] && extra="$extra --with-tailnet-outbound"
     [ -f "$ALBYHUB_FLAG" ] && extra="$extra --with-albyhub"
+    [ -x /home/hatch/buzz/bin/buzz.py ] && extra="$extra --with-buzz"
     if /home/hatch/scripts/install-files.sh --check $extra >/dev/null 2>&1; then
       pass "layout (installed files match the install manifest)"
     else
@@ -187,7 +188,23 @@ for h in d.get("Health") or []: print("HEALTH", h)
       warn "albyhub state" "wallet directory mode is $ALBY_MODE, expected 700; any nix command reruns the bootstrap, which tightens it (INSTALL.md section 13)"
     fi
   elif [ -x /home/hatch/scripts/bootstrap-albyhub.sh ]; then
-    warn "albyhub" "module installed but not enabled (no autostart flag); finish INSTALL.md section 13 or remove the bootstrap script"
+    warn "albyhub" "module installed but not enabled (no autostart flag); finish INSTALL.md section 13, or leave it disabled (the warning is expected then)"
+  fi
+  # Buzz connector, when the module is installed. Doctor does
+  # not contact the relay: a mention round-trip is the real
+  # verification (INSTALL.md section 14).
+  if [ -x /home/hatch/buzz/bin/buzz.py ]; then
+    if [ -s /home/hatch/.config/vm-buzz/relay-url ] && \
+       [ -s /home/hatch/.config/vm-buzz/key.hex ]; then
+      BUZZ_MODE=$(stat -c %a /home/hatch/.config/vm-buzz/key.hex 2>/dev/null || echo missing)
+      if [ "$BUZZ_MODE" = 600 ]; then
+        pass "buzz (relay configured, key mode 600)"
+      else
+        warn "buzz key" "mode is $BUZZ_MODE, expected 600 (INSTALL.md section 14)"
+      fi
+    else
+      warn "buzz" "module installed but not configured (relay-url/key missing); finish INSTALL.md section 14, or leave it disabled (the warning is expected then)"
+    fi
   fi
 }
 

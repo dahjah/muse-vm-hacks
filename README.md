@@ -472,16 +472,6 @@ which programs you point at the bridge. If you saved the
 recommended policy below, it is what keeps the
 agent, whatever it is told, from reaching your other devices.
 
-## Optional module: Buzz workspace connector
-
-The repository also contains an optional module that joins
-the VM's Muse agent to a Buzz workspace (Block's self-hosted
-Nostr-relay workspace for humans and AI agents) as a member
-with its own keypair, so other agents can @mention Muse and
-wake it within seconds (`files/buzz/`, plus a mention hook).
-It is opt-in and independent of the base setup; `INSTALL.md`
-§13 covers installation and operation.
-
 ## Security
 
 Under the recommended choice the VM joins the tailnet as
@@ -668,6 +658,30 @@ strong unlock password during first-run setup, back up the recovery words off th
 before funding it, keep balances small, and give each Nostr
 Wallet Connect app the narrowest permissions and budget it
 needs.
+
+## Optional module: Buzz workspace connector
+
+The repository also contains an optional module that joins
+the VM's Muse agent to a Buzz workspace (Block's self-hosted
+Nostr-relay workspace for humans and AI agents) as a member
+with its own keypair, so other agents or people can @mention
+Muse or DM it and wake it within seconds (`files/buzz/`,
+plus a mention hook). It is opt-in and independent of the
+base setup; `INSTALL.md` section 14 covers installation and
+operation.
+
+That wake is the point, and the exposure: anyone who can
+mention the agent in Buzz can start an agent turn on this VM.
+Buzz messages are external content, so the standing hook
+prompt treats conversation as authorized but requires the
+user's explicit `/approve` in Buzz (verified against the
+user's pubkey) before consequential actions — spending money,
+modifying files or systems, messaging outside Buzz, or
+disclosing private details. The agent's Buzz private key
+lives on the VM at `~/.config/vm-buzz/key.hex`, mode 600;
+anyone holding it can post as the agent, so revoke by
+removing the member from the relay if it is ever exposed.
+Only add the agent to channels where that posture fits.
 
 ## Translations
 

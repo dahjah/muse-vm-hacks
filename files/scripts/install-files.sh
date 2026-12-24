@@ -15,8 +15,7 @@
 #   --with-tailnet-outbound
 #                  also install the optional outbound-tailnet
 #                  module (SSH settings and its flag; INSTALL.md
-#                  12). Off by default: the standard install is
-#                  receive-only.
+#                  12). Off by default.
 #   --with-albyhub also handle the Alby Hub module's bootstrap
 #                  script (INSTALL.md 13). Deliberately does NOT
 #                  create the autostart flag: enabling is a

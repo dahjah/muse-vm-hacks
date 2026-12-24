@@ -5,7 +5,7 @@
 You are being handed a working system to reproduce.
 Execute in the order below; every script is idempotent, so re-running a
 step is safe. The core phases are in this section and §4–§9; §1–§3
-and §10 explain *why* and record platform quirks, and §11–§13 document
+and §10 explain *why* and record platform quirks, and §11–§14 document
 optional modules, none of which is part of the core setup; the `files/` tree holds the exact scripts. If `/home/hatch` already contains the files (same VM, state loss
 only), skip to the §9 checklist instead.
 
@@ -1255,4 +1255,3 @@ starts composing, matching the other agents' convention. The relay is reached ov
 public HTTPS URL; if the relay is tailnet-only, the same
 client works through the Tailscale setup in section 7 with
 the relay's tailnet name in `relay-url`.
->>>>>>> f6dd7a7 (Add Buzz workspace connector module: NIP-98 client, mention hook, --with-buzz installer flag, docs)
