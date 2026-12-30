@@ -52,13 +52,13 @@ inside the scope above. Stop and ask me only if the audit
 finds a mismatch, a step would go outside that scope, or
 you need one of my approval points above.
 
-1. Clone https://github.com/dahjah/muse-vm-hacks.git into
-   ~/muse-vm-hacks (if it is already cloned, run git fetch
+1. Clone https://github.com/almazid-shisir/muse-devspace.git into
+   ~/muse-devspace (if it is already cloned, run git fetch
    --tags in the existing copy instead; if its working tree
    is dirty, stop and tell me instead of installing from an
    unknown state). Then check out
    exactly this release tag, and use the files of no other:
-   git -C ~/muse-vm-hacks checkout --detach v1.3.0
+   git -C ~/muse-devspace checkout --detach v1.3.0
    If that command fails, stop and tell me.
 2. Read INSTALL.md in that repo, in full, before running
    anything. Audit the scripts it tells you to run against
@@ -172,17 +172,17 @@ normal Muse usage, one agent turn per request.
 
 ```
 You are Muse, running in a Muse VM where the core setup from
-https://github.com/dahjah/muse-vm-hacks is already installed
+https://github.com/almazid-shisir/muse-devspace is already installed
 and passing its checks. This is my VM and my tailnet, and I am
 asking you to add the optional API Bridge module from that
 repository, following INSTALL.md section 11 exactly.
 
-1. Use the clone at ~/muse-vm-hacks, pinned to the release
+1. Use the clone at ~/muse-devspace, pinned to the release
    tag. If it is missing, clone
-   https://github.com/dahjah/muse-vm-hacks.git into
-   ~/muse-vm-hacks. Either way, fetch tags and check out
-   v1.3.0 (git -C ~/muse-vm-hacks fetch --tags, then
-   git -C ~/muse-vm-hacks checkout --detach v1.3.0). If the
+   https://github.com/almazid-shisir/muse-devspace.git into
+   ~/muse-devspace. Either way, fetch tags and check out
+   v1.3.0 (git -C ~/muse-devspace fetch --tags, then
+   git -C ~/muse-devspace checkout --detach v1.3.0). If the
    working tree is dirty, stop and tell me instead of
    installing from an unknown state. Read INSTALL.md section 11 in full
    before running anything, and audit the scripts it tells
@@ -215,17 +215,17 @@ yourself immediately after the hub first starts.
 
 ```
 You are Muse, running in a Muse VM where the core setup from
-https://github.com/dahjah/muse-vm-hacks is already installed
+https://github.com/almazid-shisir/muse-devspace is already installed
 and passing its checks. This is my VM and my tailnet, and I am
 asking you to add the optional Alby Hub module from that
 repository, following INSTALL.md section 13 exactly.
 
-1. Use the clone at ~/muse-vm-hacks, pinned to the release
+1. Use the clone at ~/muse-devspace, pinned to the release
    tag. If it is missing, clone
-   https://github.com/dahjah/muse-vm-hacks.git into
-   ~/muse-vm-hacks. Either way, fetch tags and check out
-   v1.3.0 (git -C ~/muse-vm-hacks fetch --tags, then
-   git -C ~/muse-vm-hacks checkout --detach v1.3.0). If the
+   https://github.com/almazid-shisir/muse-devspace.git into
+   ~/muse-devspace. Either way, fetch tags and check out
+   v1.3.0 (git -C ~/muse-devspace fetch --tags, then
+   git -C ~/muse-devspace checkout --detach v1.3.0). If the
    working tree is dirty, stop and tell me instead of
    installing from an unknown state. Read INSTALL.md
    section 13 in full before running anything, and audit

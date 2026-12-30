@@ -250,7 +250,7 @@ installs no package this way any more — Tailscale comes from
 Pixi (Phase C) — but the optional modules do (§11 bridge,
 §13 Alby Hub), e.g.:
 
-`/home/hatch/bin/nix-env -f ~/muse-vm-hacks/files/api-bridge/api-bridge.nix -i`
+`/home/hatch/bin/nix-env -f ~/muse-devspace/files/api-bridge/api-bridge.nix -i`
 
 The shim: `xattr-retry.so` (source: `files/bin/xattr-retry.c`).
 It is provisioned by the tooling, not by a setup step:
@@ -764,7 +764,7 @@ to choose a key. The initial key is generated randomly on the
 VM (step 2's bootstrap), and the user reads it over SSH.
 
 1. Install the package:
-   `/home/hatch/bin/nix-env -f ~/muse-vm-hacks/files/api-bridge/api-bridge.nix -i`
+   `/home/hatch/bin/nix-env -f ~/muse-devspace/files/api-bridge/api-bridge.nix -i`
 2. Run `sh files/scripts/install-files.sh --with-bridge`
    from the repo root: it installs the module's two scripts,
    copies the bridge tool sources to `~/bridge/src/` (without
