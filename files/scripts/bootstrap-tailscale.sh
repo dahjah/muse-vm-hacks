@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Idempotent starter for the full (nix-installed) tailscaled on a Muse VM.
+# Idempotent starter for the full (pixi-installed) tailscaled on a Muse VM.
 # Called by nixwrap on nix invocations when the opt-in flag
 # /home/hatch/.config/vm-tailscale/autostart exists, the boot hook fires a
 # nix command after every reboot, so this gives tailscaled boot autostart.
@@ -8,8 +8,19 @@ set -uo pipefail
 
 STATE=/home/hatch/.local/state/tailscale
 LOG="$STATE/bootstrap.log"
-TS=/root/.nix-profile/bin/tailscale
-TSD=/root/.nix-profile/bin/tailscaled
+# Primary: the pixi-base env (setup-pixi.sh). Fallback: the nix
+# profile, for installs made before Pixi existed and as the
+# isolated backup on migrated VMs. Either way the daemon runs
+# exactly as before: userspace networking, same statedir and
+# socket, and a tailscaled that is already running (from either
+# source) is never disturbed or joined by a second one.
+PIXI_TS=/home/hatch/pixi-base/.pixi/envs/default/bin/tailscale
+PIXI_TSD=/home/hatch/pixi-base/.pixi/envs/default/bin/tailscaled
+if [ -x "$PIXI_TSD" ]; then
+  TS="$PIXI_TS"; TSD="$PIXI_TSD"; NEED_NIX=0
+else
+  TS=/root/.nix-profile/bin/tailscale; TSD=/root/.nix-profile/bin/tailscaled; NEED_NIX=1
+fi
 mkdir -p "$STATE" /run/tailscale
 
 # Serialize (the daemon start takes seconds; polls/invocations can overlap).
@@ -57,9 +68,10 @@ fi
 OUTBOUND_STATE="$STATE/outbound-applied"
 outbound_now=0; [ -f "$OUTBOUND_FLAG" ] && outbound_now=1
 
-# The profile binaries point into /nix; make sure the store is mounted
-# (normally nixwrap already did this before calling us).
-if ! mountpoint -q /nix 2>/dev/null; then
+# The nix fallback binaries point into /nix; make sure the store is
+# mounted for them (normally nixwrap already did this before calling
+# us). The pixi binaries live in home and need no mount.
+if [ "$NEED_NIX" = 1 ] && ! mountpoint -q /nix 2>/dev/null; then
   [ -d /nix ] || mkdir -p /nix 2>/dev/null
   mount --bind /home/hatch/nixdisk /nix 2>/dev/null || { log "cannot mount store"; exit 0; }
 fi
@@ -67,7 +79,7 @@ fi
 
 backend() { "$TS" status --json 2>/dev/null | jq -r '.BackendState // "NoState"' 2>/dev/null || echo NoState; }
 
-if ! pgrep -f 'nix-profile/bin/tailscale[d]' >/dev/null; then
+if ! pgrep -f '[t]ailscaled --tun=userspace-networking' >/dev/null; then
   # Critical: the daemon must NOT inherit the proxy env, any of the six
   # variables (HTTP_PROXY, HTTPS_PROXY, ALL_PROXY, upper and lower case).
   # Registration through the proxy fails (400 / reset), and with ALL_PROXY
@@ -97,7 +109,7 @@ if ! pgrep -f 'nix-profile/bin/tailscale[d]' >/dev/null; then
   done
 fi
 
-if pgrep -f 'nix-profile/bin/tailscale[d]' >/dev/null && \
+if pgrep -f '[t]ailscaled --tun=userspace-networking' >/dev/null && \
    [ -f "$OUTBOUND_STATE" ] && [ "$(cat "$OUTBOUND_STATE" 2>/dev/null)" != "$outbound_now" ] && \
    [ "$(cat "$STATE/outbound-notified" 2>/dev/null)" != "$outbound_now" ]; then
   log "outbound module toggled; proxies change only when tailscaled restarts"

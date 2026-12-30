@@ -32,7 +32,7 @@ FAILS="/tmp/.nix-bootstrap-fails"
 services_down() {
   local down=""
   if [ -f /home/hatch/.config/vm-tailscale/autostart ] && \
-     ! pgrep -f 'nix-profile/bin/tailscale[d]' >/dev/null 2>&1; then
+     ! pgrep -f '[t]ailscaled --tun=userspace-networking' >/dev/null 2>&1; then
     down="tailscaled"
   fi
   if [ -f /home/hatch/.config/vm-api-bridge/autostart ] && \

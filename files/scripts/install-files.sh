@@ -143,12 +143,30 @@ place() {
 
 link() {
   dest=/home/hatch/bin/$1
-  if [ -L "$dest" ] && [ "$(readlink "$dest")" = nixwrap ]; then
-    say "ok       $dest -> nixwrap"
+  want=nixwrap
+  case "$1" in
+    tailscale|tailscaled)
+      # Primary after Phase C is the pixi-base env (setup-pixi.sh
+      # repoints these links); until it exists, nixwrap (the nix
+      # backup) is the target. Phase B runs before Phase C, so on
+      # a fresh install this first links to nixwrap.
+      pixi_bin=/home/hatch/pixi-base/.pixi/envs/default/bin/$1
+      [ -x "$pixi_bin" ] && want=$pixi_bin
+      ;;
+  esac
+  if [ -L "$dest" ] && [ "$(readlink "$dest")" = "$want" ]; then
+    say "ok       $dest -> $want"
   elif [ "$CHECK" = 1 ]; then
-    say "BADLINK  $dest"; FAIL=1
+    # A tailscale link still on nixwrap also passes a check run
+    # before setup-pixi.sh has repointed it: the nix binary
+    # remains a working backup path to the same daemon socket.
+    if [ "$want" != nixwrap ] && [ -L "$dest" ] && [ "$(readlink "$dest")" = nixwrap ]; then
+      say "ok       $dest -> nixwrap (run setup-pixi.sh for pixi primary)"
+    else
+      say "BADLINK  $dest"; FAIL=1
+    fi
   else
-    ln -sf nixwrap "$dest"; say "linked   $dest -> nixwrap"
+    ln -sf "$want" "$dest"; say "linked   $dest -> $want"
   fi
 }
 
@@ -161,6 +179,7 @@ flag() {
 
 [ "$CHECK" = 0 ] && mkdir -p /home/hatch/bin /home/hatch/scripts \
   /home/hatch/hooks/scripts /home/hatch/workspace/nix \
+  /home/hatch/workspace/pixi \
   /home/hatch/.config/vm-tailscale /home/hatch/.local/state/tailscale
 
 place "$FILES/bin/nixwrap" /home/hatch/bin/nixwrap 755
@@ -174,6 +193,7 @@ place "$FILES/scripts/install-files.sh" /home/hatch/scripts/install-files.sh 755
 place "$FILES/scripts/doctor.sh" /home/hatch/scripts/doctor.sh 755
 place "$FILES/hooks/nix-boot-trigger.sh" /home/hatch/hooks/scripts/nix-boot-trigger.sh 755
 place "$FILES/nix/setup-nix.sh" /home/hatch/workspace/nix/setup-nix.sh 755
+place "$FILES/pixi/setup-pixi.sh" /home/hatch/workspace/pixi/setup-pixi.sh 755
 place "$FILES/nix/ignored-acls.txt" /home/hatch/workspace/nix/ignored-acls.txt 644
 place "$FILES/bin/xattr-retry.c" /home/hatch/workspace/nix/xattr-retry.c 644
 flag /home/hatch/.config/vm-tailscale/autostart

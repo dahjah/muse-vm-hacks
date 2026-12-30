@@ -1,4 +1,4 @@
-# Muse VM setup guide: Nix + Tailscale SSH
+# Muse VM setup guide: Pixi + Tailscale SSH (Nix kept as backup)
 
 ## 0. For the Muse instance receiving this document
 
@@ -72,8 +72,9 @@ user as above first.
 `sh files/scripts/install-files.sh` from the repo root. The script
 copies the files in the table below to their targets with
 the right modes, creates the directories, the symlink farm
-(`nix`, `nix-env`, `tailscale`, and the other tool names in
-`/home/hatch/bin`, all pointing at `nixwrap`), and the
+(the nix tool names in `/home/hatch/bin`, plus `tailscale`/
+`tailscaled`, all pointing at `nixwrap` until Phase C's
+`setup-pixi.sh` repoints those two into the pixi-base env), and the
 tailscale autostart flag, and it records a manifest of what
 it installed (`/home/hatch/.config/vm-setup/manifest`). It
 is idempotent. The installed copy at
@@ -91,6 +92,7 @@ special case: a block between `# BEGIN local-only` and
 | `files/scripts/doctor.sh` | `/home/hatch/scripts/doctor.sh` |
 | `files/hooks/nix-boot-trigger.sh` | `/home/hatch/hooks/scripts/nix-boot-trigger.sh` |
 | `files/nix/setup-nix.sh` | `/home/hatch/workspace/nix/setup-nix.sh` |
+| `files/pixi/setup-pixi.sh` | `/home/hatch/workspace/pixi/setup-pixi.sh` |
 | `files/nix/ignored-acls.txt` | `/home/hatch/workspace/nix/ignored-acls.txt` |
 | `files/bin/xattr-retry.c` | `/home/hatch/workspace/nix/xattr-retry.c` |
 
@@ -109,18 +111,41 @@ asks for that optional module) it also installs
 `files/ssh/tailnet.conf` and creates the outbound flag. The core
 setup runs neither optional flag.
 
-**Phase C: Nix:** run `sh ~/workspace/nix/setup-nix.sh`
+**Phase C: Pixi, then Nix.** Pixi first — it carries the core
+setup's Tailscale: run `sh ~/workspace/pixi/setup-pixi.sh`
+(repo: `files/pixi/setup-pixi.sh`). The script installs the
+pinned Pixi release (checksum-verified), creates the base
+project at `/home/hatch/pixi-base`, adds the conda-forge
+`tailscale` CLI and `tailscaled` daemon packages to its
+environment (the *tailscale* package ships only the CLI), and
+repoints `/home/hatch/bin/tailscale` and
+`/home/hatch/bin/tailscaled` into that env. Done when
+`/home/hatch/bin/tailscale version` prints a version and the
+script exits 0. The script starts nothing and stops nothing:
+on a VM with an already-running (Nix) tailscaled, leave that
+daemon exactly as it is — the symlink repoint does not affect
+the running process, and no second daemon is ever started
+over it (§7). From here on everything about the daemon is as
+before — same userspace mode, statedir, socket and bootstrap
+(§7); only the binaries' source changed.
+
+Then Nix, unchanged, as the isolated backup and boot trigger:
+run `sh ~/workspace/nix/setup-nix.sh`
 (repo: `files/nix/setup-nix.sh`; the script ensures the
 xattr-retry shim before its own nix calls, which do not go
 through the wrappers, and every later nix call gets it from
-nixwrap, §4), then the bare install of §4:
-`/home/hatch/bin/nix-env -iA nixpkgs.tailscale`. Done when `nix --version` prints the
+nixwrap, §4). The core setup installs no Nix Tailscale: do not
+run `nix-env -iA nixpkgs.tailscale` for it (a pre-Pixi install
+keeps its existing profile tailscale as untouched backup).
+Nix is still required: the boot hook's recovery actuation is
+a nix call (§6), and the optional §11/§13 modules install via
+`nix-env`. Done when `nix --version` prints the
 release pinned in `setup-nix.sh` (`NIX_VERSION`) and the install exits 0.
 If the root profile holds another Nix release (an earlier run), rerunning
 `setup-nix.sh` replaces it with the pinned one.
-If `setup-nix.sh` stops with a download or checksum error for the Nix
-installer, nothing was installed: report it to the user, and do not
-fetch an installer from anywhere else. If an install ever fails naming a
+If either installer script stops with a download or checksum error,
+nothing was installed by it: report it to the user, and do not
+fetch an installer from anywhere else. If a nix install ever fails naming a
 `user.hatch_tainted.<new-suffix>` attribute, append the
 full attribute name to `ignored-acls.txt` (§4) and retry. If the shim is unavailable or
 misbehaves, §4's fallback procedure is the manual path.
@@ -175,7 +200,7 @@ recurring job is not to be surprised by it.
 - **UDP is effectively dead** (tailscaled netcheck: "UDP is blocked"). TCP via the explicit proxy CONNECT works broadly.
 - Consequence: anything that must receive connections does so over a **persistent outbound TCP/TLS connection** (DERP), never via inbound ports (there are none) and never via UDP.
 
-## 4. Nix (the centerpiece)
+## 4. Nix (backup and boot trigger)
 
 ### The problem
 Files on the regular filesystems acquire immutable extended attributes in the
@@ -220,10 +245,12 @@ file.
 ### Installing packages
 
 With the shim in place, installs are plain `nix-env -iA`
-commands against a store of any temperature. The setup
-itself needs one:
+commands against a store of any temperature. The core setup
+installs no package this way any more — Tailscale comes from
+Pixi (Phase C) — but the optional modules do (§11 bridge,
+§13 Alby Hub), e.g.:
 
-`/home/hatch/bin/nix-env -iA nixpkgs.tailscale`
+`/home/hatch/bin/nix-env -f ~/muse-vm-hacks/files/api-bridge/api-bridge.nix -i`
 
 The shim: `xattr-retry.so` (source: `files/bin/xattr-retry.c`).
 It is provisioned by the tooling, not by a setup step:
@@ -253,14 +280,16 @@ plain commands too, not just the ones in this guide.
 
 Without the shim, installs must face the race in §10
 directly. Stage 1 (tmpfs): files on tmpfs never acquire
-the markers, so this stage proves the toolchain and the
-package where the race cannot occur: `sh
-~/workspace/nix/setup-nix.sh /var/tmp/nixroot`, then
-`/home/hatch/bin/nix-env -iA nixpkgs.tailscale` (nixwrap
+the markers, so this stage proves the toolchain where the
+race cannot occur: `sh
+~/workspace/nix/setup-nix.sh /var/tmp/nixroot`, then a trivial
+install, `/home/hatch/bin/nix-env -iA nixpkgs.hello` (nixwrap
 mounts /var/tmp/nixroot whenever the disk store does not
 exist yet). Stage 2 (disk; run it in a fresh session):
 `sh ~/workspace/nix/setup-nix.sh`, then `nix-env -iA
-nixpkgs.tailscale`. The disk install is a cold install
+nixpkgs.hello`. (This fallback only proves the Nix toolchain
+now; the core Tailscale install no longer depends on it.)
+The disk install is a cold install
 against a fresh store, the hardest case for the race; the
 .drv files created before any failure persist, so
 re-running the command resumes from them rather than
@@ -269,8 +298,11 @@ starting over.
 ### The wrapper: `/home/hatch/bin/nixwrap`
 Symlinks in `/home/hatch/bin/` (`nix`, `nix-env`, `nix-shell`, `nix-build`,
 `nix-store`, `nix-channel`, `nix-instantiate`, `nix-collect-garbage`,
-`nix-hash`, `nix-copy-closure`, `nixsh`, plus `tailscale`/`tailscaled`) all
-point to `nixwrap`, which on every invocation:
+`nix-hash`, `nix-copy-closure`, `nixsh`) point to `nixwrap`;
+`tailscale`/`tailscaled` point here too only until Phase C's
+`setup-pixi.sh` repoints them into the pixi-base env (on
+pre-Pixi installs they stay, as the backup path). On every
+invocation nixwrap:
 1. `mkdir -p /nix` if absent (fresh overlay has no `/nix`),
 2. bind-mounts `/home/hatch/nixdisk` over `/nix` if not mounted,
 3. recreates `/etc/nix/nix.conf` if absent (content above),
@@ -397,8 +429,18 @@ rewrites its own log to the newest 2000 lines whenever it passes 5 MB.
   It cannot be uninstalled (`/opt/hatch/bin` is platform-owned, read-only)
   and was never connected, so it is simply ignored. Bare `tailscale` still
   resolves to it (PATH order); use `/home/hatch/bin/tailscale`.
-- Full upstream **tailscale + tailscaled** installed via Nix (§4).
-  The version follows the nixpkgs-unstable channel.
+- Full upstream **tailscale + tailscaled** installed via Pixi
+  (Phase C): the conda-forge `tailscale` and `tailscaled`
+  packages in the `/home/hatch/pixi-base` env, with
+  `/home/hatch/bin/tailscale[d]` symlinked into it. The version
+  follows conda-forge, locked by the project's `pixi.lock`.
+- A tailscaled already running when this guide is applied (a
+  pre-Pixi Nix install) is never stopped, restarted, or
+  replaced by these steps: `setup-pixi.sh` only repoints
+  symlinks, and the bootstrap's process check sees the running
+  daemon and starts nothing (below). Moving such a VM to the
+  Pixi daemon is a separate, user-approved cutover with its
+  own fresh login — not part of the core setup.
 - Daemon start (userspace mode; state in home):
   ```
   mkdir -p /run/tailscale
@@ -457,7 +499,10 @@ rewrites its own log to the newest 2000 lines whenever it passes 5 MB.
   `files/scripts/bootstrap-tailscale.sh`) on every nix
   invocation when the flag `/home/hatch/.config/vm-tailscale/autostart`
   exists, so the boot hook's post-reboot nix call brings tailscaled up
-  and reconnects it automatically. The script is
+  and reconnects it automatically. The bootstrap starts the Pixi
+  daemon (falling back to the nix-profile binary only if the pixi
+  env is missing), and never starts a second daemon beside one
+  that is already running. The script is
   idempotent, strips the proxy env itself, uses the statedir above, and
   only logs (never blocks) on trouble; a `NeedsLogin` state still needs a
   human with a browser. The manual command block above remains the
@@ -520,7 +565,7 @@ rewrites its own log to the newest 2000 lines whenever it passes 5 MB.
 A finished setup looks like this (example node name and address shown;
 expect the same *shape*, not the same values):
 
-- Nix working (`nix --version` prints a version); tailscale installed in the profile.
+- Pixi working (`/home/hatch/bin/tailscale version` prints a version from the pixi-base env); Nix working (`nix --version` prints a version) as backup/boot trigger.
 - Hook `nix-boot-trigger` enabled, polling every 5 s; marker present.
 - tailscaled running with autostart enabled (§7); node online, Health
   `[]` (no DERP or ACL warnings), tag state matching the recorded
@@ -542,19 +587,22 @@ Home (`/home/hatch`) and all scripts survive VM replacement,
 so a rebuild is mostly re-running and verifying. Start with
 the doctor: `/home/hatch/scripts/doctor.sh` checks each layer
 (layout against the install manifest, shim, nix, profile,
-tailscale and its `tag:muse` tag, and the bridge if enabled) and names the failing
+pixi-base tailscale and its `tag:muse` tag, and the bridge if enabled) and names the failing
 one. `--fix` performs the mechanical repairs (it triggers
-the wrappers' self-healing and reinstalls a missing tailscale
-package) and then re-checks.
+the wrappers' self-healing and reinstalls a missing pixi-base
+tailscale via `setup-pixi.sh`) and then re-checks.
 
 What the doctor cannot fix, in the order it will matter:
 
 1. Settings > Permissions > Manage permissions > Direct network
    protocols, in the web app or the desktop app: turn on the required
    protocol toggles (§2; user only, the agent cannot).
-2. Store gone entirely (the doctor's nix layer fails and
-   `--fix` cannot help): run `~/workspace/nix/setup-nix.sh`,
-   then `/home/hatch/bin/nix-env -iA nixpkgs.tailscale`.
+2. Pixi env gone (the doctor's pixi layer fails): run
+   `~/workspace/pixi/setup-pixi.sh`. Store gone entirely (the
+   doctor's nix layer fails and `--fix` cannot help): run
+   `~/workspace/nix/setup-nix.sh`. (Nix Tailscale is not
+   reinstalled for the core setup; a pre-existing profile
+   tailscale is backup only.)
 3. Hook `nix-boot-trigger` missing (hook definitions are
    runtime-saved state): recreate it from §6 + `files/hooks/`.
 4. Node shows NeedsLogin, or the node itself was deleted from

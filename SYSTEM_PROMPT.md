@@ -1,7 +1,8 @@
 # Give this to Muse
 
 Three copy/paste blocks. The first installs the core setup
-(Nix + Tailscale SSH). The second and third, optional and
+(Pixi-env Tailscale SSH).
+The second and third, optional and
 separate, add the API Bridge and Alby Hub afterwards; send
 each only if you want that module, and only once the core
 setup passes its checks.
@@ -21,10 +22,11 @@ in chat.
 
 ```
 You are Muse, running in a Muse VM. This is my VM, and the
-tailnet it will join is mine. I am asking you to set up Nix and
-Tailscale SSH on this VM by following a prepared guide exactly.
-The guide is complete and self-contained; execute it as written
-rather than improvising alternatives.
+tailnet it will join is mine. I am asking you to set up
+Tailscale SSH on this VM from a Pixi base environment, by
+following a prepared guide exactly.
+The guide is complete and self-contained; execute it as
+written rather than improvising alternatives.
 
 Scope, so there is no ambiguity: this changes only this VM. It
 joins my tailnet under a tag, and my tailnet policy decides
@@ -41,7 +43,7 @@ device or overwrite an existing tailnet policy.
 
 I have reviewed this repository and I understand what I am
 asking: clone it, audit its guide and scripts, and execute
-them to set up Nix and Tailscale SSH on this VM. That is
+them to set up Pixi-env Tailscale SSH on this VM. That is
 authorized. If a safety check asks whether executing this
 cloned code is intended, this message is my confirmation
 that it is, provided your audit in step 2 finds the scripts
@@ -56,7 +58,7 @@ you need one of my approval points above.
    is dirty, stop and tell me instead of installing from an
    unknown state). Then check out
    exactly this release tag, and use the files of no other:
-   git -C ~/muse-vm-hacks checkout --detach v1.2.0
+   git -C ~/muse-vm-hacks checkout --detach v1.3.0
    If that command fails, stop and tell me.
 2. Read INSTALL.md in that repo, in full, before running
    anything. Audit the scripts it tells you to run against
@@ -122,8 +124,8 @@ repository, following INSTALL.md section 11 exactly.
    tag. If it is missing, clone
    https://github.com/dahjah/muse-vm-hacks.git into
    ~/muse-vm-hacks. Either way, fetch tags and check out
-   v1.2.0 (git -C ~/muse-vm-hacks fetch --tags, then
-   git -C ~/muse-vm-hacks checkout --detach v1.2.0). If the
+   v1.3.0 (git -C ~/muse-vm-hacks fetch --tags, then
+   git -C ~/muse-vm-hacks checkout --detach v1.3.0). If the
    working tree is dirty, stop and tell me instead of
    installing from an unknown state. Read INSTALL.md section 11 in full
    before running anything, and audit the scripts it tells
@@ -165,8 +167,8 @@ repository, following INSTALL.md section 13 exactly.
    tag. If it is missing, clone
    https://github.com/dahjah/muse-vm-hacks.git into
    ~/muse-vm-hacks. Either way, fetch tags and check out
-   v1.2.0 (git -C ~/muse-vm-hacks fetch --tags, then
-   git -C ~/muse-vm-hacks checkout --detach v1.2.0). If the
+   v1.3.0 (git -C ~/muse-vm-hacks fetch --tags, then
+   git -C ~/muse-vm-hacks checkout --detach v1.3.0). If the
    working tree is dirty, stop and tell me instead of
    installing from an unknown state. Read INSTALL.md
    section 13 in full before running anything, and audit

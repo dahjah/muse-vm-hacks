@@ -9,7 +9,7 @@
 # Usage: doctor.sh [--fix]
 #   --fix  after the first pass, attempt the mechanical repairs
 #          (trigger the wrappers' self-healing and boot
-#          recovery, reinstall a missing profile package), then
+#          recovery, reinstall a missing pixi-base tailscale), then
 #          check again and report the final state. Layout drift
 #          is not auto-fixed: it needs the repo (install-files.sh).
 set -u
@@ -59,12 +59,16 @@ run_checks() {
     "nix (Nix) "[0-9]*) pass "nix ($V)" ;;
     *) fail "nix" "no working nix via the wrappers (INSTALL.md section 4)" ;;
   esac
-  # Profile contents.
+  # Profile contents. Tailscale's primary home is the pixi-base
+  # env (Phase C); a nix-profile tailscale is a pre-Pixi install
+  # or the isolated backup, which warns rather than fails.
   Q=$(/home/hatch/bin/nix-env -q 2>/dev/null)
-  if printf '%s\n' "$Q" | grep -q '^tailscale-'; then
-    pass "profile (tailscale installed)"
+  if [ -x /home/hatch/pixi-base/.pixi/envs/default/bin/tailscaled ]; then
+    pass "pixi (tailscale installed in pixi-base)"
+  elif printf '%s\n' "$Q" | grep -q '^tailscale-'; then
+    warn "pixi" "tailscale only in the nix profile (backup path); run setup-pixi.sh to make pixi-base primary (INSTALL.md Phase C)"
   else
-    fail "profile" "tailscale not in the profile (INSTALL.md section 4)"
+    fail "pixi" "tailscale not in the pixi-base env (INSTALL.md Phase C)"
   fi
   if [ -f "$BRIDGE_FLAG" ]; then
     if printf '%s\n' "$Q" | grep -q '^muse-api-bridge'; then
@@ -195,9 +199,10 @@ run_checks
 if [ "$FIX" = 1 ] && [ "$FAILS" -gt 0 ]; then
   echo "--- attempting mechanical repairs"
   /home/hatch/bin/nix --version >/dev/null 2>&1 || true
-  Q=$(/home/hatch/bin/nix-env -q 2>/dev/null)
-  printf '%s\n' "$Q" | grep -q '^tailscale-' || \
-    /home/hatch/bin/nix-env -iA nixpkgs.tailscale >/dev/null 2>&1 || true
+  if [ ! -x /home/hatch/pixi-base/.pixi/envs/default/bin/tailscaled ] && \
+     [ -x /home/hatch/workspace/pixi/setup-pixi.sh ]; then
+    sh /home/hatch/workspace/pixi/setup-pixi.sh >/dev/null 2>&1 || true
+  fi
   sleep 2
   echo "--- re-checking"
   run_checks

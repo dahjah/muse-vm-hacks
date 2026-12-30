@@ -1,14 +1,16 @@
-# Muse VM: Nix + Tailscale SSH enablement
+# Muse VM: Pixi + Tailscale SSH enablement (Nix kept as backup)
 
 Give your Muse VM three things it doesn't ship with:
 
 1. **The Nix package manager**, installed so that it survives VM
    reboots and replacements, allowing full access to nixpkgs
    instead of the limited apt packages available within the muse
-   VM.
+   VM. In this setup Nix is the isolated backup and the
+   boot-recovery trigger; Tailscale itself comes from Pixi.
 2. **Full Tailscale with SSH support**: the built-in Tailscale is
    a minimal client that cannot accept inbound connections. This
-   installs the full upstream `tailscaled`, allowing SSH access
+   installs the full upstream `tailscaled` into a Pixi base
+   environment on the VM, allowing SSH access
    to the VM from other devices on the same tailnet. The VM joins
    under a tag, so your tailnet policy decides what it can do.
    The recommended policy lets your devices reach it and Muse
@@ -409,7 +411,10 @@ hook never wakes the agent.
 
 The platform's built-in Tailscale is a minimal client that cannot
 accept inbound connections. This setup installs the full upstream
-`tailscaled` from Nix and runs it in userspace-networking mode,
+`tailscaled` from Pixi (the conda-forge `tailscale` and
+`tailscaled` packages in a base environment at `~/pixi-base`;
+Nix keeps only a backup copy on pre-Pixi installs) and runs it
+in userspace-networking mode,
 because the VM's gateway passes no UDP and relay-over-HTTPS is the
 available data path. Daemon state is stored in the home directory,
 so the node remains registered across reboots without re-login.
@@ -429,9 +434,10 @@ that; what they may reach is still decided by the policy.
 | `README.md` | This document |
 | `SYSTEM_PROMPT.md` | Copy/paste prompt for delegating the installation to Muse |
 | `INSTALL.md` | Step-by-step installation guide followed by Muse |
-| `files/bin/nixwrap` | Wrapper invoked by every `nix`/`tailscale` command |
+| `files/bin/nixwrap` | Wrapper invoked by every `nix` command (and by `tailscale` on pre-Pixi installs) |
 | `files/bin/xattr-retry.c` | Source of the xattr-retry preload shim (CI publishes the built .so as a release asset) |
 | `files/nix/setup-nix.sh` | Full Nix install/reinstall script |
+| `files/pixi/setup-pixi.sh` | Pixi + pixi-base Tailscale env install script |
 | `files/nix/ignored-acls.txt` | Single source for the `ignored-acls` list in nix.conf |
 | `files/scripts/install-files.sh` | Phase B installer (records the install manifest; `--check` reports drift) |
 | `files/scripts/doctor.sh` | Layer-by-layer health check (§9) |
