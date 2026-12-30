@@ -106,6 +106,63 @@ you need one of my approval points above.
    failed and what you did about it.
 ```
 
+## Remove the old Nix Tailscale setup
+
+Send this to Muse on a VM that has the old core setup
+(Tailscale installed via Nix) if you want that setup removed
+first, before the Pixi core setup above. It disconnects
+Tailscale SSH; the Pixi setup afterwards reconnects it.
+
+```
+You are Muse, running in a Muse VM. This is my VM, and the
+old core setup on it installed Tailscale via Nix. Remove that
+setup from this VM exactly as described below. This is not
+the Pixi setup: do not install Pixi or a new Tailscale here,
+and do not uninstall Nix itself.
+
+Scope: only the old Tailscale-via-Nix core setup on this VM.
+Do not change my tailnet or its policy, do not touch any
+other device, and do not remove the optional API Bridge or
+Alby Hub modules if they are installed; if either is present,
+stop and tell me instead of removing anything.
+
+Removing Tailscale will disconnect Tailscale SSH to this VM
+(ssh root@<hostname> stops working until a new setup joins
+again). Before you disconnect anything, tell me that in chat
+and wait for my confirmation. Muse chat with you is not
+Tailscale, so you can keep working after the disconnect.
+
+1. Stop it coming back: remove the autostart flag
+   /home/hatch/.config/vm-tailscale/autostart, so neither
+   the boot hook's nix calls nor any later nix command
+   starts tailscaled again.
+2. Disconnect and stop the daemon: run
+   /home/hatch/bin/tailscale down, then find the tailscaled
+   PID (pgrep -af tailscaled; take the process whose command
+   line is the tailscaled binary itself, not a shell running
+   pgrep) and stop that exact PID. Never use a pattern kill
+   like pkill -f tailscale: it can match your own shell.
+   Verify no tailscaled process remains.
+3. Uninstall the Nix package:
+   /home/hatch/bin/nix-env -e tailscale
+   Then confirm /home/hatch/bin/nix-env -q no longer lists
+   any tailscale package.
+4. Remove the old setup's files: the symlinks
+   /home/hatch/bin/tailscale and /home/hatch/bin/tailscaled,
+   /home/hatch/scripts/bootstrap-tailscale.sh, and the state
+   directory /home/hatch/.local/state/tailscale.
+5. Report success only when all of these hold: no tailscaled
+   process is running, the autostart flag is gone, no
+   tailscale package is in the Nix profile, and those files
+   are gone. Tell me what you removed and what you left (the
+   Nix install itself, the other helper scripts, and the
+   hostname and policy-choice files under
+   ~/.config/vm-tailscale stay).
+
+If any step fails, stop and tell me what failed and what you
+already removed; do not improvise a different removal.
+```
+
 ## Optional: API Bridge
 
 Send this only after the core setup passes its checks, and
